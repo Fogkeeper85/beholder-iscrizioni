@@ -151,9 +151,17 @@ test('posti finiti: lista d’attesa; con più posti risale da sola', async ({ p
 	await expect(page.getByText("L'indirizzo non si può più cambiare")).toBeVisible();
 });
 
-test('un codice inesistente mostra un messaggio senza errori', async ({ page }) => {
+test('un codice inesistente mostra un messaggio e avvisa info@', async ({ page, request }) => {
 	await page.goto('/conferma/ZZZZZZZZ');
 	await expect(page.getByRole('heading', { name: 'Link non valido' })).toBeVisible();
 	await page.goto('/conferma/non-valido');
 	await expect(page.getByRole('heading', { name: 'Link non valido' })).toBeVisible();
+
+	const { posta } = await statoFinto(request);
+	expect(posta).toHaveLength(1);
+	expect(posta[0]).toMatchObject({
+		a: ['info@finto.test'],
+		oggetto: '[App iscrizioni] Avviso: link di conferma non validi'
+	});
+	expect(posta[0].html).toContain('codice ZZZZZZZZ');
 });

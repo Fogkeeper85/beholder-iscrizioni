@@ -12,6 +12,7 @@
  * Soglie in `configurazione.ts`. Nei log solo numeri, codici e id: nessun dato personale.
  */
 import { FUSO_ORARIO } from '#lib/format.ts';
+import { avvisa } from '../avvisi';
 import { SOGLIE, indirizzoPubblico, origineApp } from '../configurazione';
 import { cancellaEmailConCategoria, categoriaEvento, inviaEmail } from '../email/invio';
 import { emailLinkConferma, emailScaduta } from '../email/testi';
@@ -272,9 +273,12 @@ let inCorso: Promise<EsitoGiro> | null = null;
 /** Esegue un giro, uno alla volta: se uno è già in corso si aspetta quello. */
 export function eseguiGiro(): Promise<EsitoGiro> {
 	inCorso ??= giroGiornaliero()
-		.then((esito) => {
+		.then(async (esito) => {
 			ultimo = esito;
 			console.log(descriviGiro(esito));
+			if (esito.errori.length > 0) {
+				await avvisa('pianificatore', descriviGiro(esito).replace('[pianificatore] ', ''));
+			}
 			return esito;
 		})
 		.finally(() => {

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 // Finto Graph sulla porta 4811 (variabili in `.env.test`), un file di test alla volta.
 const PORTA = 4811;
 
+import { azzeraAvvisi } from '../avvisi';
 import { avviaFintoGraph, statoIniziale, type FintoGraph } from '../graph/finto-graph';
 import { aggiornaRiga, creaRiga } from '../elenchi/elenchi';
 import { ELENCHI } from '../elenchi/colonne';
@@ -35,6 +36,7 @@ beforeEach(() => {
 	finto.stato.posta = [];
 	finto.stato.erroriInvio = [];
 	finto.stato.errori = [];
+	azzeraAvvisi();
 });
 
 async function eventoDiProva(): Promise<Evento> {
@@ -224,7 +226,7 @@ describe('nuova iscrizione', () => {
 		expect((await registraIscrizione({ ...dati, colonne: variante })).esito).toBe('registrata');
 	});
 
-	it('se l’email non parte toglie la riga e la bozza', async () => {
+	it('se l’email non parte toglie la riga e la bozza, e avvisa info@', async () => {
 		const evento = await eventoDiProva();
 		finto.stato.erroriInvio = [400];
 		const esito = await registraIscrizione({
@@ -236,6 +238,16 @@ describe('nuova iscrizione', () => {
 		});
 		expect(esito.esito).toBe('email-fallita');
 		expect(finto.stato.elenchi[ELENCHI.iscrizioni].righe).toHaveLength(0);
-		expect(finto.stato.posta).toHaveLength(0);
+		// Resta solo l'avviso interno, con il codice e senza dati personali
+		expect(finto.stato.posta).toHaveLength(1);
+		const [avviso] = finto.stato.posta;
+		expect(avviso).toMatchObject({
+			a: ['info@finto.test'],
+			oggetto: '[App iscrizioni] Avviso: email non partite',
+			categorie: ['Beholder: avvisi']
+		});
+		expect(avviso.html).toMatch(/Email con il link per [A-Z2-9]{8} non inviata/);
+		expect(avviso.html).not.toContain('Rossi');
+		expect(avviso.html).not.toContain('anna.rossi');
 	});
 });

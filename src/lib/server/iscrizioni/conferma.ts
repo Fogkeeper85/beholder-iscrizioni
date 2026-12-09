@@ -10,6 +10,7 @@
  * assegnato) e il problema finisce nel log con il solo codice.
  */
 import type { Percorso } from '#lib/modulo/campi.ts';
+import { avvisa } from '../avvisi';
 import { categoriaEvento, inviaEmail } from '../email/invio';
 import { emailEsito, type EsitoEmail } from '../email/testi';
 import { ELENCHI, type StatoIscrizione } from '../elenchi/colonne';
@@ -64,8 +65,9 @@ async function mandaEsito(
 		await inviaEmail({ a, oggetto, html, categoria: categoriaEvento(evento.slug) });
 		return true;
 	} catch (errore) {
-		console.log(
-			`[conferma] Email "${esito}" per ${iscrizione.codice} non inviata: ${errore instanceof Error ? errore.message : String(errore)}`
+		await avvisa(
+			'email',
+			`Email "${esito}" per ${iscrizione.codice} non inviata (${errore instanceof Error ? errore.message : String(errore)}): lo stato è stato scritto, l'email va mandata a mano.`
 		);
 		return false;
 	}

@@ -8,6 +8,7 @@ import {
 	type Valori
 } from '#lib/modulo/validazione.ts';
 import type { StatoIscrizione } from '#lib/server/elenchi/colonne.ts';
+import { avvisa } from '#lib/server/avvisi.ts';
 import { conElenchi } from '#lib/server/errori.ts';
 import { evento, pubblico, type Evento, type EventoPubblico } from '#lib/server/eventi/eventi.ts';
 import { confermabile, confermaIscrizione } from '#lib/server/iscrizioni/conferma.ts';
@@ -63,13 +64,16 @@ async function cerca(
 	if (!codiceValido(codice)) return nonTrovata();
 	const iscrizione = await conElenchi(() => iscrizionePerCodice(codice), "leggere l'iscrizione");
 	if (!iscrizione || !iscrizione.percorso || !iscrizione.eventoId) {
-		console.log(`[conferma] Codice ${codice} non trovato.`);
+		await avvisa(
+			'codice',
+			`Aperto un link di conferma con il codice ${codice}, che non esiste (cancellato, scritto male o tentativi a caso).`
+		);
 		return nonTrovata();
 	}
 	const eventoId = iscrizione.eventoId;
 	const trovato = await conElenchi(() => evento(eventoId), "leggere l'evento");
 	if (!trovato) {
-		console.log(`[conferma] ${codice}: evento ${eventoId} non trovato.`);
+		await avvisa('codice', `Il codice ${codice} punta all'evento ${eventoId}, che non esiste più.`);
 		return nonTrovata();
 	}
 	return { iscrizione: { ...iscrizione, percorso: iscrizione.percorso }, evento: trovato };
@@ -124,7 +128,13 @@ export const actions: Actions = {
 		const { iscrizione } = trovata;
 		const pagina = resolve('/conferma/[codice]', { codice: iscrizione.codice });
 		// Già confermata, scaduta o annullata: la pagina spiega lo stato
-		if (iscrizione.stato !== 'In attesa di conferma') redirect(303, pagina);
+		if (iscrizione.stato !== 'In attesa di conferma') {
+			await avvisa(
+				'codice',
+				`Conferma inviata di nuovo per ${iscrizione.codice}, che è già "${iscrizione.stato}".`
+			);
+			redirect(303, pagina);
+		}
 		if (!confermabile(trovata.evento)) {
 			return fail(
 				409,

@@ -4,6 +4,7 @@
  * chi compila può riprovare senza trovarsi "già iscritto".
  */
 import type { Percorso } from '#lib/modulo/campi.ts';
+import { avvisa } from '../avvisi';
 import { categoriaEvento, inviaEmail } from '../email/invio';
 import { emailLinkConferma } from '../email/testi';
 import type { Evento } from '../eventi/eventi';
@@ -78,8 +79,9 @@ export async function registraIscrizione(dati: DatiNuovaIscrizione): Promise<Esi
 	try {
 		await inviaEmail({ a: [destinatario], oggetto, html, categoria: categoriaEvento(evento.slug) });
 	} catch (errore) {
-		console.log(
-			`[iscrizioni] Email per ${iscrizione.codice} non inviata (${errore instanceof Error ? errore.message : String(errore)}): iscrizione tolta.`
+		await avvisa(
+			'email',
+			`Email con il link per ${iscrizione.codice} non inviata (${errore instanceof Error ? errore.message : String(errore)}): l'iscrizione è stata tolta e chi compilava ha visto l'errore.`
 		);
 		await annullaCreazione(iscrizione).catch((e: unknown) =>
 			console.log(

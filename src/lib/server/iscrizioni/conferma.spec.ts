@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 const PORTA = 4811;
 
 import { riepilogoDi } from '#lib/modulo/campi.ts';
+import { avvisiInAttesa, avvisa, azzeraAvvisi } from '../avvisi';
 import { avviaFintoGraph, statoIniziale, type FintoGraph } from '../graph/finto-graph';
 import { creaRiga } from '../elenchi/elenchi';
 import { ELENCHI } from '../elenchi/colonne';
@@ -26,6 +27,7 @@ beforeEach(() => {
 	finto.stato.elenchi = statoIniziale().elenchi;
 	finto.stato.posta = [];
 	finto.stato.erroriInvio = [];
+	azzeraAvvisi();
 });
 
 async function eventoDiProva(posti: number): Promise<Evento> {
@@ -244,5 +246,30 @@ describe('fila per evento e riepilogo', () => {
 			{ etichetta: 'Ha già giocato di ruolo', valore: 'Mai' },
 			{ etichetta: 'Nome del genitore', valore: 'Paolo' }
 		]);
+	});
+});
+
+describe('avvisi interni', () => {
+	it('il primo parte subito, gli altri dello stesso tipo aspettano la fine della finestra', async () => {
+		const t0 = Date.now();
+		await avvisa('codice', 'Primo avviso', t0);
+		await avvisa('codice', 'Secondo avviso', t0 + 1000);
+		await avvisa('email', 'Altro tipo', t0 + 2000);
+		expect(finto.stato.posta.map((p) => p.oggetto)).toEqual([
+			'[App iscrizioni] Avviso: link di conferma non validi',
+			'[App iscrizioni] Avviso: email non partite'
+		]);
+		expect(finto.stato.posta[0].html).toContain('<li>Primo avviso</li>');
+		expect(avvisiInAttesa()).toEqual({ codice: 1, email: 0 });
+	});
+
+	it('se l’email di riepilogo non parte, info@ lo sa', async () => {
+		const evento = await eventoDiProva(2);
+		await iscrizione(evento, 'MMMMMMMM');
+		finto.stato.erroriInvio = [400];
+		await confermaIscrizione(evento, 'MMMMMMMM', {});
+		expect(finto.stato.posta).toHaveLength(1);
+		expect(finto.stato.posta[0].a).toEqual(['info@finto.test']);
+		expect(finto.stato.posta[0].html).toContain('Email &quot;confermata&quot; per MMMMMMMM');
 	});
 });

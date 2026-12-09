@@ -2,6 +2,7 @@ import { building, dev } from '$app/env';
 import { VERSIONE_APP } from '$app/env/private';
 import { configurazioneMancante } from '#lib/server/configurazione.ts';
 import { leggiSessione } from '#lib/server/accesso/sessione.ts';
+import { avvisa } from '#lib/server/avvisi.ts';
 import { descriviVerifica, verificaColonne } from '#lib/server/elenchi/verifica.ts';
 import { inProva } from '#lib/server/graph/indirizzi.ts';
 import { avviaPianificatore } from '#lib/server/pianificatore/pianificatore.ts';
@@ -26,7 +27,13 @@ export const init: ServerInit = () => {
 		return;
 	}
 	void verificaColonne()
-		.then((esito) => descriviVerifica(esito).forEach((riga) => console.log(riga)))
+		.then(async (esito) => {
+			const righe = descriviVerifica(esito);
+			righe.forEach((riga) => console.log(riga));
+			if (!esito.ok) {
+				await avvisa('elenchi', righe.map((r) => r.replace('[elenchi] ', '')).join(' '));
+			}
+		})
 		.catch((errore: unknown) =>
 			console.log(`[elenchi] Verifica delle colonne non riuscita: ${String(errore)}`)
 		);
