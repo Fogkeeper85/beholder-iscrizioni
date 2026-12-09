@@ -106,68 +106,54 @@ export interface TestoEmail {
 	html: string;
 }
 
-/** Prima email dopo il modulo: il link per confermare (A, D) o autorizzare (B). */
+/** Prima email dopo il modulo (A, D: conferma; B: autorizzazione) e il suo promemoria. */
 export function emailLinkConferma(dati: DatiLinkConferma): TestoEmail {
 	const giorni = dati.promemoria?.giorniRimasti ?? SOGLIE.scadenzaDopoGiorni;
+	const b = dati.percorso === 'B';
+	const adulto = dati.percorso === 'D';
 	const partecipante = esc(`${dati.nomePartecipante} ${dati.cognomePartecipante}`);
 	const evento = quandoDove(dati.evento);
 	const avviso = avvisoIndirizzo(dati.link, dati.hostApp);
 	const codice = `Codice dell'iscrizione: <strong>${esc(dati.codice)}</strong> (ti serve solo se ci scrivi).`;
-	const saluto = `Ciao ${esc(dati.nomeDestinatario)},`;
+	const conferma = b ? "l'autorizzazione" : 'la conferma';
 
-	let oggetto: string;
-	let paragrafi: string[];
-	let invito: string;
-	let chiusura: string;
+	// Che cosa è successo, detto una volta sola
+	const fatto = b
+		? `${partecipante} si è iscritto/a da solo/a a ${evento} e ha indicato te come genitore`
+		: adulto
+			? `la tua iscrizione a ${evento}`
+			: `l'iscrizione di ${partecipante} a ${evento}`;
+	const intro = dati.promemoria
+		? `ti ricordiamo ${b ? 'che ' : ''}${fatto}: non abbiamo ancora ricevuto ${conferma} e ${giorni === 1 ? 'resta un giorno' : `restano ${giorni} giorni`}, poi l'iscrizione scade.`
+		: b
+			? `${fatto}.`
+			: `abbiamo ricevuto ${fatto}.`;
+	const valore = b
+		? "L'iscrizione vale solo se la autorizzi. Dal link ci dici anche se possiamo fare foto e video e come torna a casa alla fine dell'evento."
+		: "L'iscrizione vale solo dopo la tua conferma: finché non confermi il posto non è tenuto.";
+	const invito = dati.promemoria
+		? `Il link è sempre lo stesso: aprilo entro ${nGiorni(giorni)}.`
+		: `Per ${b ? 'autorizzare' : 'confermare'} apri questo link entro ${nGiorni(giorni)}:`;
+	const chiusura = b
+		? `Se non sai nulla di questa iscrizione o non sei il genitore, ignora l'email: senza autorizzazione scade da sola tra ${nGiorni(giorni)} e i dati verranno cancellati. Potremmo telefonarti per una verifica.`
+		: `Se non hai fatto tu questa iscrizione, ignora l'email: senza conferma scade da sola tra ${nGiorni(giorni)} e i dati verranno cancellati.`;
 
-	switch (dati.percorso) {
-		case 'A':
-			oggetto = `Conferma l'iscrizione di ${dati.nomePartecipante} a ${dati.evento.nome}`;
-			paragrafi = [
-				saluto,
-				`abbiamo ricevuto l'iscrizione di ${partecipante} a ${evento}.`,
-				`L'iscrizione vale solo dopo la tua conferma: finché non confermi il posto non è tenuto.`
-			];
-			invito = `Per confermare apri questo link entro ${nGiorni(giorni)}:`;
-			chiusura = `Se non hai fatto tu questa iscrizione, ignora l'email: senza conferma scade da sola tra ${nGiorni(giorni)} e i dati vengono cancellati.`;
-			break;
-		case 'B':
-			oggetto = `${dati.nomePartecipante} si è iscritto/a a ${dati.evento.nome}: serve la tua autorizzazione`;
-			paragrafi = [
-				saluto,
-				`${partecipante} si è iscritto/a da solo/a a ${evento} e ha indicato te come genitore.`,
-				`L'iscrizione vale solo se la autorizzi. Dal link ci dici anche se possiamo fare foto e video e come torna a casa alla fine dell'evento.`
-			];
-			invito = `Per autorizzare apri questo link entro ${nGiorni(giorni)}:`;
-			chiusura = `Se non sai nulla di questa iscrizione o non sei il genitore, ignora l'email: senza autorizzazione scade da sola tra ${nGiorni(giorni)} e i dati vengono cancellati. Potremmo telefonarti per una verifica.`;
-			break;
-		case 'D':
-			oggetto = `Conferma la tua iscrizione a ${dati.evento.nome}`;
-			paragrafi = [
-				saluto,
-				`abbiamo ricevuto la tua iscrizione a ${evento}.`,
-				`L'iscrizione vale solo dopo la tua conferma: finché non confermi il posto non è tenuto.`
-			];
-			invito = `Per confermare apri questo link entro ${nGiorni(giorni)}:`;
-			chiusura = `Se non ti sei iscritto tu, ignora l'email: senza conferma l'iscrizione scade da sola tra ${nGiorni(giorni)} e i dati vengono cancellati.`;
-			break;
-	}
+	const nome = dati.nomePartecipante;
+	const titolo = dati.evento.nome;
+	const oggetto = b
+		? dati.promemoria
+			? `Promemoria: serve la tua autorizzazione per ${nome} a ${titolo}`
+			: `${nome} si è iscritto/a a ${titolo}: serve la tua autorizzazione`
+		: `${dati.promemoria ? 'Promemoria: conferma' : 'Conferma'} ${adulto ? 'la tua iscrizione' : `l'iscrizione di ${nome}`} a ${titolo}`;
 
-	if (dati.promemoria) {
-		const rimasti = dati.promemoria.giorniRimasti;
-		oggetto = `Promemoria: ${oggetto.charAt(0).toLowerCase()}${oggetto.slice(1)}`;
-		paragrafi.splice(
-			1,
-			0,
-			`non abbiamo ancora ricevuto ${dati.percorso === 'B' ? "l'autorizzazione" : 'la conferma'}: ${rimasti === 1 ? 'resta un giorno' : `restano ${rimasti} giorni`}, poi l'iscrizione scade.`
-		);
-		paragrafi[2] = paragrafi[2].charAt(0).toUpperCase() + paragrafi[2].slice(1);
-		invito = `Il link è sempre lo stesso: aprilo entro ${nGiorni(rimasti)}.`;
-	}
 	const dopo = [avviso, codice, chiusura].filter((p): p is string => p !== null);
 	return {
 		oggetto,
-		html: impagina({ prima: paragrafi, link: { indirizzo: dati.link, invito }, dopo })
+		html: impagina({
+			prima: [`Ciao ${esc(dati.nomeDestinatario)},`, intro, valore],
+			link: { indirizzo: dati.link, invito },
+			dopo
+		})
 	};
 }
 
@@ -251,7 +237,7 @@ export function emailEsito(dati: DatiEsito): TestoEmail {
 				html: impagina({
 					prima: [
 						saluto,
-						`abbiamo ricevuto la conferma, ma i posti per ${evento} sono già tutti presi: ${di} è in lista d'attesa.`,
+						`abbiamo ricevuto ${dati.percorso === 'B' ? "l'autorizzazione" : 'la conferma'}, ma i posti per ${evento} sono già tutti presi: ${di} è in lista d'attesa.`,
 						`Se si libera un posto lo assegniamo in ordine di conferma e ${adulto ? 'ti' : 'vi'} scriviamo subito: non serve fare nulla.`
 					],
 					dopo: [

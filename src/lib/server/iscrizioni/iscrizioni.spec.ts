@@ -18,6 +18,7 @@ import {
 	nuovoCodice,
 	postiOccupati
 } from './iscrizioni';
+import { emailLinkConferma } from '../email/testi';
 import { linkConferma, registraIscrizione } from './nuova';
 
 let finto: FintoGraph;
@@ -249,5 +250,32 @@ describe('nuova iscrizione', () => {
 		expect(avviso.html).toMatch(/Email con il link per [A-Z2-9]{8} non inviata/);
 		expect(avviso.html).not.toContain('Rossi');
 		expect(avviso.html).not.toContain('anna.rossi');
+	});
+});
+
+describe('testi delle email con il link', () => {
+	const base = {
+		evento: {
+			nome: 'Duemiglia',
+			dataInizio: new Date('2027-03-06T13:30:00Z'),
+			dataFine: new Date('2027-03-06T17:30:00Z'),
+			luogo: ''
+		},
+		codice: 'K7PX2MQA',
+		link: 'https://iscrizioni.esempio.it/conferma/K7PX2MQA',
+		hostApp: 'app.ts.net',
+		nomePartecipante: 'Giulia',
+		cognomePartecipante: 'Verdi',
+		nomeDestinatario: 'Paolo'
+	};
+
+	it('il promemoria non ripete il primo messaggio e tiene il nome maiuscolo', () => {
+		const email = emailLinkConferma({ ...base, percorso: 'B', promemoria: { giorniRimasti: 1 } });
+		expect(email.oggetto).toBe('Promemoria: serve la tua autorizzazione per Giulia a Duemiglia');
+		expect(email.html).toContain(
+			"ti ricordiamo che Giulia Verdi si è iscritto/a da solo/a a «Duemiglia», sabato 06/03/2027, 14:30–18:30 e ha indicato te come genitore: non abbiamo ancora ricevuto l'autorizzazione e resta un giorno, poi l'iscrizione scade."
+		);
+		expect(email.html).toContain('aprilo entro un giorno');
+		expect(email.html).not.toContain('abbiamo ricevuto');
 	});
 });

@@ -7,6 +7,7 @@
 	import { resolve } from '$app/paths';
 	import type { FullAutoFill } from 'svelte/elements';
 	import type { SezioneConCampi } from '#lib/modulo/campi.ts';
+	import { INFORMATIVA_BREVE } from '#lib/modulo/privacy.ts';
 	import type { Errori, Valori } from '#lib/modulo/validazione.ts';
 
 	interface Props {
@@ -35,12 +36,13 @@
 {#each sezioni as sezione (sezione.id)}
 	<fieldset class="sezione">
 		<legend>{sezione.titolo}</legend>
-		{#if sezione.descrizione || sezione.linkPrivacy}
-			<p class="aiuto">
-				{sezione.descrizione ?? ''}
-				{#if sezione.linkPrivacy}
-					<a href={privacy} target="_blank" rel="noopener">Leggi l'informativa privacy</a>.
-				{/if}
+		{#if sezione.descrizione}
+			<p class="aiuto">{sezione.descrizione}</p>
+		{/if}
+		{#if sezione.linkPrivacy}
+			<p class="aiuto informativa">
+				{INFORMATIVA_BREVE}
+				<a href={privacy} target="_blank" rel="noopener">Leggi l'informativa completa</a>.
 			</p>
 		{/if}
 
@@ -156,6 +158,12 @@
 	.sezione > p.aiuto {
 		margin: 0;
 		clear: left;
+	}
+
+	.informativa {
+		background: var(--carta);
+		border-radius: var(--raggio);
+		padding: 0.75rem 1rem;
 	}
 
 	.campo > legend {
