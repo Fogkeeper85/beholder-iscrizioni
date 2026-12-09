@@ -6,13 +6,10 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefi
 
 export default defineConfig({
 	webServer: {
-		command: 'npm run build && npm run preview',
-		port: 4173,
-		env: {
-			// Nei test l'app non parla con Microsoft: le variabili del tenant restano vuote
-			// e, dalla fase F1.2, le chiamate a Graph vanno a un finto servizio locale.
-			ORIGIN: 'http://localhost:4173'
-		}
+		// Nei test l'app non parla con Microsoft: scripts/e2e-server.mjs avvia il finto servizio
+		// Graph + Entra locale e poi l'app con le variabili del tenant finte.
+		command: 'npm run build && node scripts/e2e-server.mjs',
+		port: 4173
 	},
 	testMatch: '**/*.e2e.{ts,js}',
 	// I test condividono lo stesso server: uno alla volta, in ordine.

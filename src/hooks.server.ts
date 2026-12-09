@@ -1,12 +1,13 @@
 import { building, dev } from '$app/env';
 import { VERSIONE_APP } from '$app/env/private';
 import { configurazioneMancante } from '#lib/server/configurazione.ts';
+import { descriviVerifica, verificaColonne } from '#lib/server/elenchi/verifica.ts';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 
 /**
- * All'avvio del server: scrive nel log la versione e le variabili del tenant che mancano.
- * Dalle fasi successive qui si avviano anche la verifica delle colonne SharePoint (F1.2)
- * e il pianificatore (F2.5).
+ * All'avvio del server: scrive nel log la versione e le variabili del tenant che mancano;
+ * se il tenant è configurato, verifica le colonne degli elenchi SharePoint (§ 4.2) senza
+ * bloccare l'avvio. Dalla F2.5 qui si avvia anche il pianificatore.
  */
 export const init: ServerInit = () => {
 	if (building) return;
@@ -17,7 +18,13 @@ export const init: ServerInit = () => {
 			`[avvio] Variabili del tenant non impostate: ${mancanti.join(', ')}. ` +
 				`L'accesso con Microsoft e gli elenchi SharePoint non funzioneranno finché mancano.`
 		);
+		return;
 	}
+	void verificaColonne()
+		.then((esito) => descriviVerifica(esito).forEach((riga) => console.log(riga)))
+		.catch((errore: unknown) =>
+			console.log(`[elenchi] Verifica delle colonne non riuscita: ${String(errore)}`)
+		);
 };
 
 /** Intestazioni di sicurezza (§ 9). La Content-Security-Policy la aggiunge SvelteKit (vite.config.ts). */

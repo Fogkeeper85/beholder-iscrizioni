@@ -27,12 +27,7 @@ export const SOGLIE = {
 	lunghezzaCodice: 8
 } as const;
 
-/** Nomi degli elenchi SharePoint e del fuso orario. */
-export const ELENCHI = {
-	eventi: 'Eventi',
-	iscrizioni: 'Iscrizioni',
-	tavoli: 'Tavoli'
-} as const;
+export { ELENCHI } from './elenchi/colonne';
 
 export const FUSO_ORARIO = 'Europe/Rome';
 
