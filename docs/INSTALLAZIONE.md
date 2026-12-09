@@ -1,0 +1,173 @@
+# Installazione sul NAS (DSM 7 · Container Manager)
+
+Guida di riferimento per installare e aggiornare l'app sul Synology DS423. Durante
+l'installazione vera (attività F1.6) Claude la propone **un passo alla volta**, aspettando
+l'esito di ogni passo prima del successivo. Impianto identico a quello dell'app doposcuola.
+
+> I nomi delle voci di menu di DSM, GitHub e Tailscale sono quelli delle rispettive guide
+> ufficiali e possono differire leggermente nell'interfaccia in italiano: se una voce non
+> corrisponde, fermati e chiedi.
+
+## Come è fatta
+
+```
+Internet ──► Tailscale Funnel  https://iscrizioni.mora-deneb.ts.net
+                │
+                ▼
+   [container tailscale]  nodo "iscrizioni", tag "tag:beholder"
+                │  stessa rete (network_mode: service:tailscale)
+                ▼
+   [container app]  Node.js su 127.0.0.1:3000, nessuna porta aperta sul NAS
+                │
+                ├──► Microsoft Graph (elenchi SharePoint, email da info@)
+                └──► Entra ID (accesso degli organizzatori)
+```
+
+- L'immagine dell'app (`ghcr.io/fogkeeper85/beholder-iscrizioni`) la compila GitHub Actions a
+  ogni merge in `main` ed è **pubblica**: il NAS la scarica senza token. Contiene solo il
+  codice dell'app, mai dati o segreti.
+- **Nessun dato sul NAS**: non c'è una cartella `data`. I dati stanno negli elenchi SharePoint
+  del tenant; sul NAS restano i due file dei segreti, lo stato di Tailscale e i log.
+- L'app gira con l'utente `node` dell'immagine, mai come root.
+
+## Cartella del progetto sul NAS
+
+Tutto sta in `/volume1/docker/beholder` (creata in F0.6):
+
+| Elemento             | Da dove arriva                             | Contenuto                                      |
+| -------------------- | ------------------------------------------ | ---------------------------------------------- |
+| `docker-compose.yml` | `deploy/docker-compose.yml` del repository | i due container                                |
+| `config/serve.json`  | `deploy/serve.json` del repository         | Tailscale Serve + Funnel sulla porta 443       |
+| `.env`               | creato a mano, **solo sul NAS**            | `TS_AUTHKEY=...` (vedi `.env.example`)         |
+| `app.env`            | creato a mano, **solo sul NAS**            | tenant, app Entra, segreto, chiave di sessione |
+| `tailscale/`         | creata in F0.6                             | stato del nodo Tailscale                       |
+
+## Prima installazione
+
+### 1. File del progetto
+
+1. In File Station, dentro `docker/beholder`, carica `serve.json` nella cartella `config`.
+2. Carica `docker-compose.yml` dentro `docker/beholder`, dopo aver scritto nella riga `image:`
+   dell'app la versione `sha-…` del rilascio (tabella "Rilasci" del cruscotto).
+
+**Verifica**: in `docker/beholder` vedi `config`, `tailscale` e `docker-compose.yml`; in
+`config` vedi `serve.json`.
+
+### 2. File `app.env`
+
+Con il pacchetto Text Editor di DSM (o con Blocco note sul PC, salvando con il nome tra
+virgolette `"app.env"`, tipo "Tutti i file"), crea `app.env` in `docker/beholder` con le
+quattro righe di `app.env.example` compilate:
+
+- `ENTRA_TENANT_ID` e `ENTRA_CLIENT_ID`: dal cruscotto ("Dati di configurazione");
+- `ENTRA_CLIENT_SECRET`: il segreto "NAS beholder" dal gestore di password;
+- `SESSIONE_SEGRETO`: una stringa casuale lunga, nuova, generata dal gestore di password.
+
+Se il file è stato scritto sul PC, cancellane la copia dal PC dopo il caricamento.
+
+**Verifica**: in `docker/beholder` compare `app.env` (se File Station non lo mostra, chiedi
+prima di continuare).
+
+### 3. Auth key di Tailscale
+
+1. Console di Tailscale → **Settings** → **Keys** → **Generate auth key**.
+2. Impostazioni: **Reusable** spento; **Expiration** 1 giorno (basta per l'installazione);
+   **Ephemeral** spento; **Tags** acceso con `tag:beholder`; **Pre-approved** acceso se
+   compare.
+3. **Generate key** e copia la chiave (inizia con `tskey-auth-`).
+
+**Verifica**: la chiave compare nell'elenco con il tag `tag:beholder`.
+
+### 4. File `.env`
+
+Una sola riga: `TS_AUTHKEY=` seguito dalla chiave, nel file `.env` in `docker/beholder`
+(stesso modo del passo 2).
+
+**Verifica**: in `docker/beholder` compare `.env`.
+
+### 5. Progetto in Container Manager
+
+1. Container Manager → **Progetto** → **Crea**.
+2. Nome: `beholder`; percorso: `/volume1/docker/beholder`; origine: il `docker-compose.yml`
+   già presente nella cartella.
+3. Salta le impostazioni del portale web e conferma: Container Manager scarica le immagini e
+   avvia i due container.
+
+**Verifica**:
+
+- il progetto `beholder` ha il pallino verde e due container in esecuzione;
+- nella console di Tailscale, pagina **Machines**, compare `iscrizioni` con il tag
+  `tag:beholder`;
+- nel log del container dell'app ci sono `[avvio] Iscrizioni Beholder, versione sha-…` e
+  `[elenchi] Colonne degli elenchi SharePoint verificate: tutto a posto.` (se invece elenca
+  colonne mancanti, vanno create prima di andare avanti).
+
+### 6. Primo accesso
+
+1. Dal telefono **con il Wi‑Fi spento** (rete mobile), apri
+   `https://iscrizioni.mora-deneb.ts.net/organizzatori`.
+2. **Entra con Microsoft** con l'account amministratore del tenant: si entra nell'area degli
+   organizzatori con il ruolo Amministratore; la voce **Stato** mostra versione e verifica
+   delle colonne.
+
+**Verifica**: la pagina Eventi si apre con il tuo nome in alto; creando un evento di prova,
+compare come riga nell'elenco SharePoint "Eventi".
+
+### 7. Pulizia
+
+- Togli il valore dopo `TS_AUTHKEY=` dal `.env` sul NAS: serve solo alla prima registrazione
+  (`TS_AUTH_ONCE=true`) ed è monouso.
+- Nella console di Tailscale, sulla macchina `iscrizioni`, controlla che la scadenza della
+  chiave (key expiry) risulti disattivata: per i dispositivi con tag è l'impostazione
+  predefinita.
+- Cancella l'evento di prova da SharePoint (riga e cestino) o archivialo.
+
+## Aggiornare l'app
+
+Container Manager **non riscarica** un'immagine che ha già con lo stesso nome: con `latest`,
+"Arresta → Crea" riavvia la versione vecchia. Per questo sul NAS la riga `image:` dell'app
+indica la versione precisa, `sha-` seguito dalle prime 7 cifre del commit (per esempio
+`sha-1888425`): un nome nuovo obbliga Container Manager a scaricarlo, si vede sempre quale
+versione è installata e si può tornare a quella precedente.
+
+Dopo il merge di una pull request, GitHub Actions pubblica la nuova immagine (workflow
+"Immagine Docker", circa 2 minuti) con l'etichetta `latest` e con quella della versione. Claude
+indica la versione da usare nella tabella "Rilasci" del cruscotto; si trova anche su GitHub,
+scheda **Actions** → ultima esecuzione di "Immagine Docker" su `main` → riquadro "Versione da
+indicare sul NAS". Poi:
+
+1. Con Text Editor apri `docker/beholder/docker-compose.yml` e nella riga
+   `image: ghcr.io/fogkeeper85/beholder-iscrizioni:...` sostituisci la parte dopo i due punti con
+   la nuova versione; salva.
+2. Container Manager → **Progetto** → `beholder` → **Arresta**, poi **Crea** (in inglese
+   _Build_): scarica la versione indicata e riavvia.
+
+**Verifica**: pallino verde; nel log dell'app la riga `[avvio]` riporta la nuova versione; la
+pagina **Stato** dell'app la mostra.
+
+Se un aggiornamento cambia anche altre righe del `docker-compose.yml` (per esempio nuove
+variabili), Claude fornisce il file completo, già con la versione giusta: si carica al posto di
+quello vecchio con File Station prima di "Arresta → Crea". Per tornare indietro si rimette la
+versione precedente e si ripete il passo 2: non c'è un database da migrare.
+
+## Se qualcosa non va
+
+| Messaggio nel log dell'app                              | Cosa fare                                                                                         |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Variabili del tenant non impostate: …`                 | Controlla `app.env`: le quattro righe devono avere un valore                                      |
+| `In "Eventi" mancano le colonne: …`                     | Crea le colonne in SharePoint (vedi § 4.2 delle istruzioni) e usa "Ripeti la verifica" in Stato   |
+| `Elenco "…" non raggiungibile: 401 …` o `403 …`         | Segreto scaduto o permesso `Sites.Selected` mancante sul sito: vedi F0.3 e F0.4 nel cruscotto     |
+| `Token Graph rifiutato (…)`                             | `ENTRA_CLIENT_SECRET` sbagliato o scaduto (scadenza 08/12/2028)                                   |
+| Accesso: "Microsoft non ha confermato l'accesso"        | URI di reindirizzamento diverso da quello registrato in Entra, oppure segreto errato              |
+| Accesso: "Il tuo account non ha un ruolo in questa app" | Assegnare l'utente a un ruolo nell'applicazione aziendale "Iscrizioni Beholder" (Utenti e gruppi) |
+
+## Fonti
+
+- Tailscale in Docker, parametri (`TS_AUTH_ONCE`, `TS_SERVE_CONFIG` montato come cartella,
+  `TS_USERSPACE` attivo di default): https://tailscale.com/docs/features/containers/docker/docker-params
+- Tailscale, esempio di container affiancato con Serve/Funnel e `${TS_CERT_DOMAIN}`:
+  https://tailscale.com/blog/docker-tailscale-guide
+- Tailscale, auth key: https://tailscale.com/docs/features/access-control/auth-keys.md
+- Tailscale, scadenza delle chiavi disattivata per i dispositivi con tag:
+  https://tailscale.com/docs/features/access-control/key-expiry
+- Impianto di riferimento: repository `fogkeeper85/doposcuola`, `docs/INSTALLAZIONE.md`

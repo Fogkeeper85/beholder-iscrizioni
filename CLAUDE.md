@@ -16,8 +16,9 @@
 ## Regole
 
 - Mai segreti (auth key Tailscale, segreto client dell'app Entra, token) nel codice o nei file
-  del repository: solo nel `.env` sul NAS. Ogni nuova variabile va aggiunta a `.env.example`
-  senza valore segreto.
+  del repository: solo nel `.env` (Tailscale) e nell'`app.env` (app) sul NAS. Ogni nuova
+  variabile va aggiunta a `app.env.example` senza valore segreto e a `src/env.ts`; quelle dei
+  test unitari stanno in `.env.test` (valori finti, nel repository).
 - **Nessun dato personale sul NAS**: niente database locale con dati delle persone, niente
   nomi, email, telefoni o date di nascita nei log, negli errori mostrati e negli avvisi. Nei
   log si scrivono solo codici iscrizione e id delle righe.
@@ -63,8 +64,14 @@ export PATH="$(dirname "$(npx -y -p node@26 node -p process.execPath)"):$PATH"
 
 Le dipendenze si installano con `npm ci --ignore-scripts` seguito da `npx svelte-kit sync`.
 
-Microsoft Graph non è raggiungibile dall'ambiente cloud: i test unitari usano un finto
-servizio Graph locale (da costruire in F1.2); la prova vera si fa sul NAS.
+Microsoft Graph non è raggiungibile dall'ambiente cloud: i test unitari e quelli end-to-end
+usano il finto servizio Graph + Entra locale (`src/lib/server/graph/finto-graph.ts` e
+`finto-entra.ts`, avviato da ogni file di test sulla porta 4811 e da `scripts/e2e-server.mjs`
+sulla 4800); la prova vera si fa sul NAS. I test unitari girano un file alla volta
+(`fileParallelism: false`) proprio per la porta condivisa.
+
+TypeScript resta alla serie 6 (`^6`): la 7 (compilatore nativo) non è ancora provata con
+svelte-check; verificare prima di aggiornare.
 
 Docker: la CLI c'è e il demone si può avviare (`dockerd &`), ma i registri di immagini (Docker
 Hub, ghcr.io) sono bloccati, quindi l'immagine non si compila qui. La prova vera la fa il

@@ -1,0 +1,107 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { formatIntervallo } from '#lib/format.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+</script>
+
+<svelte:head>
+	<title>Eventi – Amici del Beholder</title>
+</svelte:head>
+
+<div class="intestazione">
+	<h1>Eventi</h1>
+	<a class="pulsante" href={resolve('/organizzatori/eventi/nuovo')}>Nuovo evento</a>
+</div>
+
+{#if data.eventi.length === 0}
+	<div class="foglio">
+		<p>Nessun evento{data.archiviati ? '' : ' in corso'}. Creane uno con "Nuovo evento".</p>
+	</div>
+{:else}
+	<ul class="eventi">
+		{#each data.eventi as evento (evento.id)}
+			<li class="foglio">
+				<a href={resolve('/organizzatori/eventi/[id]', { id: evento.id })} class="nome">
+					{evento.nome}
+				</a>
+				<span class="stato stato-{evento.stato.toLowerCase()}">{evento.stato}</span>
+				<p class="tenue">
+					{formatIntervallo(evento.dataInizio, evento.dataFine)}{#if evento.luogo}
+						· {evento.luogo}{/if}
+				</p>
+				<p class="tenue">
+					{evento.postiMax} posti · dai {evento.etaMinima} anni{#if evento.etaMassima !== null}
+						ai {evento.etaMassima}{/if}{evento.adultiAmmessi
+						? ', adulti ammessi'
+						: ', solo minorenni'}
+				</p>
+			</li>
+		{/each}
+	</ul>
+{/if}
+
+<p class="tenue">
+	{#if data.archiviati}
+		<a href={resolve('/organizzatori')}>Nascondi gli eventi archiviati</a>
+	{:else}
+		<a href="{resolve('/organizzatori')}?archiviati=1">Mostra anche gli eventi archiviati</a>
+	{/if}
+</p>
+
+<style>
+	.intestazione {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		flex-wrap: wrap;
+		margin-bottom: 0.75rem;
+	}
+
+	.intestazione h1 {
+		margin: 0;
+	}
+
+	.eventi {
+		list-style: none;
+		margin: 0 0 1rem;
+		padding: 0;
+		display: grid;
+		gap: 1rem;
+	}
+
+	.eventi .foglio + .foglio {
+		margin-top: 0;
+	}
+
+	.nome {
+		font-size: 1.125rem;
+		font-weight: 700;
+	}
+
+	.eventi p {
+		margin: 0.25rem 0 0;
+	}
+
+	.stato {
+		display: inline-block;
+		margin-left: 0.5rem;
+		padding: 0.125rem 0.625rem;
+		border-radius: 999px;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		border: 1px solid var(--bordo);
+	}
+
+	.stato-aperto {
+		background: var(--fondo-ok);
+		border-color: var(--verde);
+		color: var(--verde);
+	}
+
+	.stato-bozza {
+		background: var(--carta);
+	}
+</style>

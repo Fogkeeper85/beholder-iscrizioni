@@ -1,0 +1,56 @@
+# Progetto di Container Manager sul NAS: cartella /volume1/docker/beholder
+#
+# Contenuto della cartella:
+#   docker-compose.yml   questo file
+#   .env                 la auth key di Tailscale (letta solo dal container Tailscale)
+#   app.env              i segreti dell'app: tenant, app Entra, chiave di sessione
+#   config/serve.json    configurazione di Tailscale Serve/Funnel (copia di deploy/serve.json)
+#   tailscale/           stato di Tailscale (creata da File Station)
+#
+# Nessuna cartella dati: l'app non salva nulla sul NAS (§ 3 delle istruzioni di progetto).
+# Guida completa: docs/INSTALLAZIONE.md
+
+services:
+  # Nodo Tailscale "iscrizioni": pubblica l'app su https://iscrizioni.mora-deneb.ts.net
+  # con Funnel. È l'unico container con una rete propria; l'app usa la sua.
+  tailscale:
+    # Verificare la versione stabile al momento dell'installazione (F1.6)
+    image: tailscale/tailscale:v1.104.7
+    hostname: iscrizioni
+    env_file: .env
+    environment:
+      TS_HOSTNAME: iscrizioni
+      TS_EXTRA_ARGS: --advertise-tags=tag:beholder
+      # Registrazione solo al primo avvio: dopo, la auth key si può togliere dal .env.
+      TS_AUTH_ONCE: 'true'
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      # Rete in "userspace": non servono /dev/net/tun né permessi speciali sul NAS.
+      TS_USERSPACE: 'true'
+    volumes:
+      - ./tailscale:/var/lib/tailscale
+      - ./config:/config:ro
+    restart: unless-stopped
+
+  app:
+    # Sul NAS si indica la versione precisa "sha-…" del rilascio (vedi docs/INSTALLAZIONE.md)
+    image: ghcr.io/fogkeeper85/beholder-iscrizioni:latest
+    # Stessa rete del container Tailscale: l'app ascolta solo su 127.0.0.1 e la raggiunge
+    # soltanto Tailscale Serve. Nessuna porta è aperta sul NAS.
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
+    env_file: app.env
+    environment:
+      ORIGIN: https://iscrizioni.mora-deneb.ts.net
+      # Indirizzo di facciata nelle email e nei QR (F2.7); finché non esiste, uguale a ORIGIN
+      INDIRIZZO_FACCIATA: https://iscrizioni.mora-deneb.ts.net
+      HOST: 127.0.0.1
+      PORT: '3000'
+      TZ: Europe/Rome
+      SHAREPOINT_SITO: energiamocremona.sharepoint.com:/sites/TanadelBeholder
+      CASELLA_MITTENTE: info@amicidelbeholder.it
+      # Indirizzo IP di chi si collega, impostato da Tailscale Serve (limite dei tentativi)
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: '1'
+    restart: unless-stopped

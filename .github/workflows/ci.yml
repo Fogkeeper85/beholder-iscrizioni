@@ -1,0 +1,31 @@
+# Controlli automatici: stile, tipi, test unitari e compilazione.
+# Girano sulle pull request e su ogni push in main. Per contenere i minuti inclusi
+# nel piano GitHub Free, i test end-to-end restano manuali (npm run test:e2e).
+name: Controlli
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # svelte-kit sync prepara i tipi che lo script "prepare" avrebbe generato.
+      - run: npm ci --ignore-scripts
+      - run: npx svelte-kit sync
+      - run: npm run verify

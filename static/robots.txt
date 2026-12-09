@@ -1,0 +1,4 @@
+# Le pagine di iscrizione si raggiungono dal link del gruppo: nessun motore di ricerca deve
+# indicizzarle.
+User-agent: *
+Disallow: /

@@ -1,0 +1,131 @@
+# Immagine Docker dell'app per il NAS (linux/arm64).
+#
+# Su ogni pull request: compila l'immagine e la prova avviandola in arm64 (emulato), senza
+# pubblicarla. Su ogni push in main (cioè dopo il merge di una pull request): la stessa prova,
+# poi la pubblica su GitHub Container Registry come ghcr.io/fogkeeper85/beholder-iscrizioni
+# (immagine pubblica, così il NAS la scarica senza token; contiene solo il codice).
+name: Immagine Docker
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMMAGINE: ghcr.io/fogkeeper85/beholder-iscrizioni
+
+jobs:
+  immagine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Controlla il docker-compose del NAS
+        run: |
+          touch deploy/.env deploy/app.env
+          docker compose -f deploy/docker-compose.yml config --quiet
+          # Le immagini usate sul NAS devono esistere per linux/arm64
+          for immagine in $(sed -n 's/^ *image: *//p' deploy/docker-compose.yml | grep -v '^ghcr.io/fogkeeper85/'); do
+            echo "Controllo $immagine"
+            docker buildx imagetools inspect "$immagine" | grep -q 'linux/arm64'
+          done
+
+      # Stessa etichetta che metadata-action dà all'immagine (sha- e le prime 7 cifre del commit)
+      - name: Versione dell'immagine
+        id: versione
+        run: echo "valore=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      # L'emulazione serve solo per la prova di avvio: la compilazione non la usa
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Compila l'immagine arm64
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/arm64
+          load: true
+          tags: beholder-iscrizioni:prova
+          build-args: VERSIONE_APP=${{ steps.versione.outputs.valore }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Prova di avvio in arm64
+        run: |
+          set -x
+          docker run --rm --platform linux/arm64 --entrypoint node beholder-iscrizioni:prova -p process.arch | grep -qx arm64
+          # L'app parte senza le variabili del tenant (le segnala nel log) e risponde al controllo di salute
+          docker run -d --name prova --platform linux/arm64 -p 3000:3000 \
+            -e ORIGIN=http://localhost:3000 beholder-iscrizioni:prova
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:3000/healthz && break
+            sleep 2
+          done
+          curl -fsS http://localhost:3000/healthz
+          docker logs prova 2>&1 | tee avvio.log
+          grep -q '\[avvio\] Iscrizioni Beholder' avvio.log
+          grep -q 'Variabili del tenant non impostate' avvio.log
+          # L'app non gira come root
+          test "$(docker exec prova id -u)" != 0
+          # Il controllo di salute dell'immagine diventa "healthy"
+          for i in $(seq 1 30); do
+            stato=$(docker inspect -f '{{.State.Health.Status}}' prova)
+            [ "$stato" = healthy ] && break
+            sleep 3
+          done
+          test "$stato" = healthy
+          docker stop prova
+
+      - name: Accedi a GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Etichette dell'immagine
+        if: github.event_name != 'pull_request'
+        id: etichette
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMMAGINE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+
+      - name: Pubblica l'immagine
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/arm64
+          push: true
+          build-args: VERSIONE_APP=${{ steps.versione.outputs.valore }}
+          tags: ${{ steps.etichette.outputs.tags }}
+          labels: ${{ steps.etichette.outputs.labels }}
+          cache-from: type=gha
+
+      - name: Versione da indicare sul NAS
+        if: github.event_name != 'pull_request'
+        run: |
+          versione="${{ steps.versione.outputs.valore }}"
+          {
+            echo "### Versione da indicare sul NAS"
+            echo
+            echo "Nel \`docker-compose.yml\` del NAS: \`image: ${IMMAGINE}:${versione}\`"
+            echo
+            echo "Poi Container Manager → Progetto → Arresta → Crea (docs/INSTALLAZIONE.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
