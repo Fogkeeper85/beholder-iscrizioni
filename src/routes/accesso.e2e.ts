@@ -1,17 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { entraCome } from '../test/e2e';
 
 /**
  * Accesso degli organizzatori (F1.3) con il finto Entra di scripts/e2e-server.mjs: la pagina
  * finta di Microsoft propone tre utenti di prova e rimanda all'app con un codice.
  */
-
-/** Dalla pagina di accesso dell'app fino al ritorno, scegliendo l'utente di prova. */
-export async function entraCome(page: Page, utente: 'admin' | 'orga' | 'estraneo') {
-	await page.goto('/accesso');
-	await page.getByRole('link', { name: 'Entra con Microsoft' }).click();
-	await expect(page.getByRole('heading', { name: 'Finto accesso Microsoft' })).toBeVisible();
-	await page.locator(`button[name="utente"][value="${utente}"]`).click();
-}
 
 test('senza sessione l’area degli organizzatori manda all’accesso', async ({ page }) => {
 	await page.goto('/organizzatori');
@@ -22,7 +15,8 @@ test('senza sessione l’area degli organizzatori manda all’accesso', async ({
 test('un organizzatore entra, vede il suo nome e poi esce', async ({ page }) => {
 	await entraCome(page, 'orga');
 	await expect(page).toHaveURL(/\/organizzatori$/);
-	await expect(page.getByText('Ciao Orga Finta, sei entrato come')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eventi');
+	await expect(page.getByText('Orga Finta')).toBeVisible();
 	// L'organizzatore non vede la voce Stato dell'amministratore
 	await expect(page.getByRole('link', { name: 'Stato' })).toHaveCount(0);
 	await page.goto('/amministrazione/stato');

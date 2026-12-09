@@ -1,0 +1,37 @@
+import { conElenchi } from '#lib/server/errori.ts';
+import { cambiaStato, evento, PASSAGGI } from '#lib/server/eventi/eventi.ts';
+import { STATI_EVENTO, type StatoEvento } from '#lib/server/elenchi/colonne.ts';
+import { error, fail } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ params }) => {
+	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
+	if (!trovato) error(404, 'Evento non trovato.');
+	return { evento: trovato, passaggi: PASSAGGI[trovato.stato] };
+};
+
+/** Lo stato richiesto dal modulo, se è uno di quelli ammessi. */
+function statoRichiesto(form: FormData): StatoEvento | null {
+	const valore = form.get('nuovo');
+	if (typeof valore !== 'string') return null;
+	return STATI_EVENTO.find((stato) => stato === valore) ?? null;
+}
+
+export const actions: Actions = {
+	/** Cambio di stato (apri, chiudi, concludi, archivia). Archiviare è dell'amministratore. */
+	stato: async ({ params, request, locals }) => {
+		if (!locals.organizzatore) error(403);
+		const nuovo = statoRichiesto(await request.formData());
+		if (!nuovo) return fail(400, { messaggio: 'Stato non valido.' });
+		if (nuovo === 'Archiviato' && locals.organizzatore.ruolo !== 'Amministratore') {
+			return fail(403, { messaggio: "Solo l'amministratore può archiviare un evento." });
+		}
+		const attuale = await conElenchi(() => evento(params.id), "leggere l'evento");
+		if (!attuale) error(404, 'Evento non trovato.');
+		if (!PASSAGGI[attuale.stato].includes(nuovo)) {
+			return fail(400, { messaggio: `Da "${attuale.stato}" non si può passare a "${nuovo}".` });
+		}
+		await conElenchi(() => cambiaStato(attuale, nuovo), "cambiare lo stato dell'evento");
+		return { messaggio: `Evento ora in stato "${nuovo}".` };
+	}
+};
