@@ -152,14 +152,16 @@ versione precedente e si ripete il passo 2: non c'è un database da migrare.
 
 ## Se qualcosa non va
 
-| Messaggio nel log dell'app                              | Cosa fare                                                                                         |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `Variabili del tenant non impostate: …`                 | Controlla `app.env`: le quattro righe devono avere un valore                                      |
-| `In "Eventi" mancano le colonne: …`                     | Crea le colonne in SharePoint (vedi § 4.2 delle istruzioni) e usa "Ripeti la verifica" in Stato   |
-| `Elenco "…" non raggiungibile: 401 …` o `403 …`         | Segreto scaduto o permesso `Sites.Selected` mancante sul sito: vedi F0.3 e F0.4 nel cruscotto     |
-| `Token Graph rifiutato (…)`                             | `ENTRA_CLIENT_SECRET` sbagliato o scaduto (scadenza 08/12/2028)                                   |
-| Accesso: "Microsoft non ha confermato l'accesso"        | URI di reindirizzamento diverso da quello registrato in Entra, oppure segreto errato              |
-| Accesso: "Il tuo account non ha un ruolo in questa app" | Assegnare l'utente a un ruolo nell'applicazione aziendale "Iscrizioni Beholder" (Utenti e gruppi) |
+| Messaggio nel log dell'app                                                          | Cosa fare                                                                                                            |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `Variabili del tenant non impostate: …`                                             | Controlla `app.env`: le quattro righe devono avere un valore                                                         |
+| `In "Eventi" mancano le colonne: …`                                                 | Crea le colonne in SharePoint (vedi § 4.2 delle istruzioni) e usa "Ripeti la verifica" in Stato                      |
+| `Elenco "…" non raggiungibile: 401 …` o `403 …`                                     | Segreto scaduto o permesso `Sites.Selected` mancante sul sito: vedi F0.3 e F0.4 nel cruscotto                        |
+| `Token Graph rifiutato (…)`                                                         | `ENTRA_CLIENT_SECRET` sbagliato o scaduto (scadenza 08/12/2028)                                                      |
+| Accesso: "Microsoft non ha confermato l'accesso"                                    | URI di reindirizzamento diverso da quello registrato in Entra, oppure segreto errato                                 |
+| Accesso: "Il tuo account non ha un ruolo in questa app"                             | Assegnare l'utente a un ruolo nell'applicazione aziendale "Iscrizioni Beholder" (Utenti e gruppi)                    |
+| Accesso: pagina Microsoft "non hai accesso" con un account diverso da quello atteso | Il telefono usa da solo l'account Microsoft già collegato: assegnare il ruolo a quell'account (09/12/2026)           |
+| Date degli eventi sfasate in SharePoint (es. 9 ore indietro), giuste nell'app       | Fuso del sito: Impostazioni internazionali (`/_layouts/15/regionalsetng.aspx`) → `(UTC+01:00) … Roma …` (09/12/2026) |
 
 ## Fonti
 
