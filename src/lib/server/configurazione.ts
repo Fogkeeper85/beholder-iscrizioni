@@ -7,9 +7,18 @@ import {
 	ENTRA_CLIENT_ID,
 	ENTRA_CLIENT_SECRET,
 	ENTRA_TENANT_ID,
+	INDIRIZZO_FACCIATA,
 	SESSIONE_SEGRETO,
 	SHAREPOINT_SITO
 } from '$app/env/private';
+
+/**
+ * Indirizzo da scrivere nelle email: la facciata (https://iscrizioni.amicidelbeholder.it,
+ * F2.7) se impostata, altrimenti l'origine da cui l'app è raggiunta.
+ */
+export function indirizzoPubblico(origine: string): string {
+	return INDIRIZZO_FACCIATA || origine;
+}
 
 /** Soglie in giorni e orari, usate dal pianificatore (F2.5) e dalle email. */
 export const SOGLIE = {

@@ -6,7 +6,9 @@
  *   Connect con codice di autorizzazione, id_token firmato, chiavi pubbliche);
  * - sito SharePoint, elenchi con colonne, righe con filtro `fields/X eq …`, ordinamento,
  *   creazione, aggiornamento, cancellazione; le colonne di ricerca ("lookup") copiano il
- *   titolo della riga collegata come fa Graph.
+ *   titolo della riga collegata come fa Graph;
+ * - dalla F2.3, la casella di posta: bozza, invio, ricerca in "Posta inviata" per categoria e
+ *   cancellazione definitiva. I messaggi inviati si leggono da `/_prova/stato`.
  *
  * Solo sintassi TypeScript "cancellabile": lo esegue Node direttamente (scripts/e2e-server.mjs)
  * oltre a Vitest. Nessun import di SvelteKit.
@@ -28,11 +30,28 @@ export interface ElencoFinto {
 	prossimoId: number;
 	/** Colonna di ricerca → elenco collegato. */
 	ricerche: Record<string, string>;
+	/** Colonne a scelta → valori ammessi (assente = colonna di testo, nessun controllo). */
+	scelte: Record<string, string[]>;
+}
+
+export interface MessaggioFinto {
+	id: string;
+	casella: string;
+	oggetto: string;
+	html: string;
+	a: string[];
+	categorie: string[];
+	cartella: 'bozze' | 'inviata';
 }
 
 export interface StatoFinto {
 	idSito: string;
 	elenchi: Record<string, ElencoFinto>;
+	/** Messaggi della casella mittente (bozze e posta inviata). */
+	posta: MessaggioFinto[];
+	prossimoMessaggio: number;
+	/** Invii da far fallire (stato HTTP), per provare gli errori di posta. */
+	erroriInvio: number[];
 	/** Richieste ricevute, per i test: metodo e percorso. */
 	richieste: { metodo: string; percorso: string }[];
 	/** Risposte forzate per le prossime chiamate (stato HTTP), per provare i nuovi tentativi. */
@@ -55,10 +74,19 @@ export function statoIniziale(): StatoFinto {
 			colonne: [...colonne, 'ID', 'Created', 'Modified'],
 			righe: [],
 			prossimoId: 1,
-			ricerche: RICERCHE[nome] ?? {}
+			ricerche: RICERCHE[nome] ?? {},
+			scelte: {}
 		};
 	}
-	return { idSito: 'finto.sharepoint.com,sito-1,web-1', elenchi, richieste: [], errori: [] };
+	return {
+		idSito: 'finto.sharepoint.com,sito-1,web-1',
+		elenchi,
+		posta: [],
+		prossimoMessaggio: 1,
+		erroriInvio: [],
+		richieste: [],
+		errori: []
+	};
 }
 
 function leggiCorpo(richiesta: IncomingMessage): Promise<string> {
@@ -113,7 +141,11 @@ export function applicaFiltro(righe: RigaFinta[], filtro: string | null): RigaFi
 	});
 	return righe.filter((riga) =>
 		condizioni.every(({ colonna, operatore, valore }) => {
-			const attuale = riga.fields[colonna] ?? null;
+			let attuale = riga.fields[colonna] ?? null;
+			// Graph conserva gli id delle ricerche come testo ma li filtra anche come numeri
+			if (colonna.endsWith('LookupId') && typeof valore === 'number' && attuale !== null) {
+				attuale = Number(attuale);
+			}
 			switch (operatore) {
 				case 'eq':
 					return attuale === valore;
@@ -206,13 +238,16 @@ async function gestisci(
 		rispondi(risposta, 200, {
 			elenchi: Object.fromEntries(
 				Object.values(stato.elenchi).map((e) => [e.nome, e.righe.map(elementoGraph)])
-			)
+			),
+			posta: stato.posta
 		});
 		return true;
 	}
 	if (url.pathname === '/_prova/azzera' && metodo === 'POST') {
 		const nuovo = statoIniziale();
 		stato.elenchi = nuovo.elenchi;
+		stato.posta = [];
+		stato.erroriInvio = [];
 		stato.richieste = [];
 		stato.errori = [];
 		rispondi(risposta, 204);
@@ -223,6 +258,9 @@ async function gestisci(
 	if (richiesta.headers.authorization !== 'Bearer token-finto') {
 		return (errore(risposta, 401, 'InvalidAuthenticationToken'), true);
 	}
+
+	if (url.pathname.startsWith('/v1.0/users/'))
+		return gestisciPosta(stato, richiesta, risposta, url);
 
 	// Sito per nome: /v1.0/sites/{host}:/sites/{nome}
 	const sitoPerNome = /^\/v1\.0\/sites\/[^/]+:\/sites\/[^/]+$/.exec(url.pathname);
@@ -254,7 +292,13 @@ async function gestisci(
 	}
 
 	if (risorsa === 'columns' && metodo === 'GET') {
-		rispondi(risposta, 200, { value: elenco.colonne.map((name) => ({ name, displayName: name })) });
+		rispondi(risposta, 200, {
+			value: elenco.colonne.map((name) => ({
+				name,
+				displayName: name,
+				...(elenco.scelte[name] ? { choice: { choices: elenco.scelte[name] } } : {})
+			}))
+		});
 		return true;
 	}
 
@@ -298,6 +342,82 @@ async function gestisci(
 		}
 	} catch (e) {
 		errore(risposta, 400, 'invalidRequest', e instanceof Error ? e.message : String(e));
+		return true;
+	}
+	return false;
+}
+
+interface MessaggioGraph {
+	subject?: string;
+	body?: { contentType?: string; content?: string };
+	toRecipients?: { emailAddress?: { address?: string } }[];
+	categories?: string[];
+}
+
+/** Casella di posta: /v1.0/users/{casella}/messages… e /mailFolders/sentitems/messages. */
+async function gestisciPosta(
+	stato: StatoFinto,
+	richiesta: IncomingMessage,
+	risposta: ServerResponse,
+	url: URL
+): Promise<boolean> {
+	const metodo = richiesta.method ?? 'GET';
+	const m =
+		/^\/v1\.0\/users\/([^/]+)\/(?:messages(?:\/([^/]+)(?:\/(send|permanentDelete))?)?|mailFolders\/sentitems\/messages)$/.exec(
+			url.pathname
+		);
+	if (!m) return false;
+	const casella = decodeURIComponent(m[1]);
+	const idMessaggio = m[2] ? decodeURIComponent(m[2]) : null;
+	const azione = m[3] ?? null;
+	const daCasella = stato.posta.filter((p) => p.casella === casella);
+
+	// Elenco della posta inviata, con il filtro per categoria usato dalla pulizia a 30 giorni
+	if (url.pathname.endsWith('/mailFolders/sentitems/messages') && metodo === 'GET') {
+		let inviati = daCasella.filter((p) => p.cartella === 'inviata');
+		const filtro = url.searchParams.get('$filter');
+		if (filtro) {
+			const f = /^categories\/any\(\w+:\w+ eq '((?:[^']|'')*)'\)$/.exec(filtro.trim());
+			if (!f)
+				return (errore(risposta, 400, 'invalidRequest', `Filtro non supportato: ${filtro}`), true);
+			const categoria = f[1].replace(/''/g, "'");
+			inviati = inviati.filter((p) => p.categorie.includes(categoria));
+		}
+		rispondi(risposta, 200, { value: inviati.map((p) => ({ id: p.id, subject: p.oggetto })) });
+		return true;
+	}
+
+	if (!idMessaggio && metodo === 'POST') {
+		const corpo = JSON.parse(await leggiCorpo(richiesta)) as MessaggioGraph;
+		const messaggio: MessaggioFinto = {
+			id: `messaggio-${stato.prossimoMessaggio++}`,
+			casella,
+			oggetto: corpo.subject ?? '',
+			html: corpo.body?.content ?? '',
+			a: (corpo.toRecipients ?? []).map((r) => r.emailAddress?.address ?? ''),
+			categorie: corpo.categories ?? [],
+			cartella: 'bozze'
+		};
+		stato.posta.push(messaggio);
+		rispondi(risposta, 201, { id: messaggio.id, subject: messaggio.oggetto });
+		return true;
+	}
+
+	const messaggio = daCasella.find((p) => p.id === idMessaggio);
+	if (!messaggio) return (errore(risposta, 404, 'ErrorItemNotFound'), true);
+
+	if (azione === 'send' && metodo === 'POST') {
+		if (stato.erroriInvio.length > 0) {
+			return (errore(risposta, stato.erroriInvio.shift() as number, 'ErrorSendFallito'), true);
+		}
+		if (messaggio.cartella !== 'bozze') return (errore(risposta, 404, 'ErrorItemNotFound'), true);
+		messaggio.cartella = 'inviata';
+		rispondi(risposta, 202);
+		return true;
+	}
+	if ((azione === 'permanentDelete' && metodo === 'POST') || (!azione && metodo === 'DELETE')) {
+		stato.posta = stato.posta.filter((p) => p !== messaggio);
+		rispondi(risposta, 204);
 		return true;
 	}
 	return false;

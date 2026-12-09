@@ -34,7 +34,7 @@ test('l’amministratore vede la pagina di stato con le colonne verificate', asy
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText("Stato dell'app");
 	await expect(page.getByText('Tutte le variabili del tenant sono impostate.')).toBeVisible();
 	await page.getByRole('button', { name: 'Ripeti la verifica' }).click();
-	await expect(page.getByText('Tutte le colonne ci sono')).toBeVisible();
+	await expect(page.getByText('Tutte le colonne e le scelte ci sono')).toBeVisible();
 });
 
 test('chi non ha un ruolo viene rifiutato con una spiegazione', async ({ page }) => {

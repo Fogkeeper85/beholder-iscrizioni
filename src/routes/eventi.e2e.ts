@@ -35,10 +35,10 @@ test('un organizzatore crea un evento, lo apre e le famiglie lo vedono', async (
 	// L'elenco degli organizzatori e la pagina pubblica lo mostrano
 	await page.goto('/organizzatori');
 	await expect(page.getByRole('link', { name: 'Duemiglia di Ruolo 2027' })).toBeVisible();
+	// Con un solo evento aperto la pagina iniziale porta dritti al suo modulo
 	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'Duemiglia di Ruolo 2027' })).toBeVisible();
-	await page.getByRole('link', { name: 'Iscriviti' }).click();
 	await expect(page).toHaveURL(/\/e\/duemiglia-di-ruolo-2027$/);
+	await expect(page.getByRole('heading', { name: 'Duemiglia di Ruolo 2027' })).toBeVisible();
 	await expect(page.getByText('Iscrizioni aperte')).toBeVisible();
 });
 

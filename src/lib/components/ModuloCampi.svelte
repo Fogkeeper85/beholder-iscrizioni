@@ -100,12 +100,14 @@
 					{#if errore}<span class="errore-campo" id={idErrore}>{errore}</span>{/if}
 				</fieldset>
 			{:else}
-				<label>
-					<span>
+				<!-- Etichetta sola nel <label>: aiuto ed errore arrivano agli screen reader come descrizione -->
+				<div class="campo">
+					<label for="campo-{campo.id}">
 						{campo.etichetta}{#if !campo.obbligatorio}<span class="tenue"> (facoltativo)</span>{/if}
-					</span>
+					</label>
 					{#if campo.aiuto}<span class="aiuto" id={idAiuto}>{campo.aiuto}</span>{/if}
 					<input
+						id="campo-{campo.id}"
 						type={TIPO_INPUT[campo.tipo]}
 						name={campo.id}
 						value={testo(campo.id)}
@@ -117,7 +119,7 @@
 						aria-describedby={descritto}
 					/>
 					{#if errore}<span class="errore-campo" id={idErrore}>{errore}</span>{/if}
-				</label>
+				</div>
 			{/if}
 		{/each}
 	</fieldset>

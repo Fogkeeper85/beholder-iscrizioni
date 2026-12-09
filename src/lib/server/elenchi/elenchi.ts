@@ -125,10 +125,21 @@ export async function cancellaRiga(elenco: string, id: string): Promise<void> {
 	await graph('DELETE', `${percorsoElementi(await sito(), elenco)}/${encodeURIComponent(id)}`);
 }
 
-/** Nomi interni delle colonne di un elenco. */
-export async function colonne(elenco: string): Promise<string[]> {
-	const dati = await graphTutti<{ name: string }>(
-		`/sites/${await sito()}/lists/${encodeURIComponent(elenco)}/columns?$select=name`
+export interface Colonna {
+	/** Nome interno. */
+	nome: string;
+	/** Per le colonne a scelta: i valori ammessi. */
+	scelte?: string[];
+}
+
+/** Colonne di un elenco, con i valori ammessi di quelle a scelta. */
+export async function colonne(elenco: string): Promise<Colonna[]> {
+	const dati = await graphTutti<{ name: string; choice?: { choices?: string[] } }>(
+		`/sites/${await sito()}/lists/${encodeURIComponent(elenco)}/columns?$select=name,choice`
 	);
-	return dati.map((colonna) => colonna.name);
+	return dati.map((colonna) =>
+		colonna.choice
+			? { nome: colonna.name, scelte: colonna.choice.choices ?? [] }
+			: { nome: colonna.name }
+	);
 }
