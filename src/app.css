@@ -1,0 +1,313 @@
+/*
+ * Stile dell'app: la pergamena del gioco di ruolo.
+ * Chiaro: carta color pergamena, inchiostro viola scuro (il colore del Beholder), rosso per
+ * errori, verde per le conferme. Scuro: il tavolo da gioco di notte, con l'inchiostro chiaro.
+ * Carattere: Atkinson Hyperlegible Next, progettato per la massima leggibilità.
+ * Le classi di base (.foglio, .messaggio, .pulsante, ...) sono le stesse del doposcuola,
+ * così le pagine si costruiscono allo stesso modo.
+ */
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
+:root {
+	color-scheme: light dark;
+
+	--carta: #f6f1e7;
+	--foglio: #fffdf8;
+	--testo: #27222b;
+	--testo-tenue: #645c6b;
+	--inchiostro: #5a2d82;
+	--inchiostro-forte: #3f1c60;
+	--su-inchiostro: #ffffff;
+	--penna-rossa: #b3262e;
+	--fondo-errore: #fbe9ea;
+	--verde: #1f6f45;
+	--fondo-ok: #e6f3ea;
+	--oro: #b58a2a;
+	--bordo: #cfc4b6;
+
+	--carattere: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+	--raggio: 0.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--carta: #1f1a24;
+		--foglio: #2a2331;
+		--testo: #f1ecf4;
+		--testo-tenue: #b9afc2;
+		--inchiostro: #c9a7ef;
+		--inchiostro-forte: #e0caf7;
+		--su-inchiostro: #1f1a24;
+		--penna-rossa: #ff9b96;
+		--fondo-errore: #3f2528;
+		--verde: #8fd6ac;
+		--fondo-ok: #223a2e;
+		--oro: #e0b85a;
+		--bordo: #4a3f55;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	font-family: var(--carattere);
+	font-size: 100%;
+	line-height: 1.5;
+	color: var(--testo);
+	background-color: var(--carta);
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	min-height: 100dvh;
+}
+
+h1,
+h2,
+h3 {
+	line-height: 1.2;
+	font-weight: 700;
+	margin: 0 0 0.75rem;
+}
+
+h1 {
+	font-size: 1.75rem;
+}
+
+h2 {
+	font-size: 1.25rem;
+}
+
+p {
+	margin: 0 0 1rem;
+}
+
+a {
+	color: var(--inchiostro);
+	text-underline-offset: 0.15em;
+}
+
+a:hover {
+	color: var(--inchiostro-forte);
+}
+
+:focus-visible {
+	outline: 3px solid var(--inchiostro);
+	outline-offset: 2px;
+}
+
+/* Il "foglio": l'area chiara su cui si scrive */
+.foglio {
+	background: var(--foglio);
+	border: 1px solid var(--bordo);
+	border-radius: var(--raggio);
+	padding: 1.25rem;
+}
+
+.foglio + .foglio {
+	margin-top: 1.25rem;
+}
+
+/* Moduli */
+form.colonna {
+	display: grid;
+	gap: 1rem;
+}
+
+label,
+.campo {
+	display: grid;
+	gap: 0.25rem;
+}
+
+label {
+	font-weight: 600;
+}
+
+.aiuto {
+	font-weight: 400;
+	font-size: 0.875rem;
+	color: var(--testo-tenue);
+}
+
+input,
+select,
+textarea {
+	font: inherit;
+	color: var(--testo);
+	background: var(--foglio);
+	border: 1px solid var(--bordo);
+	border-radius: var(--raggio);
+	padding: 0.625rem 0.75rem;
+	min-height: 2.75rem;
+	width: 100%;
+}
+
+textarea {
+	resize: vertical;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+	outline: 2px solid var(--inchiostro);
+	outline-offset: 0;
+	border-color: var(--inchiostro);
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'] {
+	border-color: var(--penna-rossa);
+}
+
+button {
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+	border-radius: var(--raggio);
+	min-height: 2.75rem;
+	padding: 0.5rem 1rem;
+	border: 1px solid var(--inchiostro);
+	background: var(--inchiostro);
+	color: var(--su-inchiostro);
+}
+
+button:hover {
+	background: var(--inchiostro-forte);
+	border-color: var(--inchiostro-forte);
+}
+
+button.secondario {
+	background: transparent;
+	color: var(--inchiostro);
+}
+
+button.secondario:hover {
+	background: var(--carta);
+}
+
+button.pericoloso {
+	background: transparent;
+	color: var(--penna-rossa);
+	border-color: var(--penna-rossa);
+}
+
+button.pericoloso:hover {
+	background: var(--fondo-errore);
+}
+
+button:disabled {
+	opacity: 0.6;
+	cursor: progress;
+}
+
+/* Messaggi: errore in rosso, conferma in verde */
+.messaggio {
+	border-left: 4px solid;
+	border-radius: var(--raggio);
+	padding: 0.75rem 1rem;
+	margin: 0 0 1rem;
+}
+
+.messaggio.errore {
+	border-color: var(--penna-rossa);
+	background: var(--fondo-errore);
+}
+
+.messaggio.ok {
+	border-color: var(--verde);
+	background: var(--fondo-ok);
+}
+
+.messaggio > :last-child {
+	margin-bottom: 0;
+}
+
+/* Testo da copiare (codici iscrizione) */
+.da-copiare {
+	font-size: 1.375rem;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	font-variant-numeric: tabular-nums;
+	user-select: all;
+	word-break: break-all;
+}
+
+.tenue {
+	color: var(--testo-tenue);
+}
+
+.visivamente-nascosto {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		transition: none !important;
+		animation: none !important;
+	}
+}
+
+/* Schede a pillola (es. filtri per stato) */
+.schede {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 0 0 0.75rem;
+}
+
+.schede a {
+	padding: 0.375rem 0.875rem;
+	border: 1px solid var(--bordo);
+	border-radius: 999px;
+	text-decoration: none;
+	font-weight: 600;
+	background: var(--foglio);
+}
+
+.schede a[aria-current='page'] {
+	background: var(--inchiostro);
+	border-color: var(--inchiostro);
+	color: var(--su-inchiostro);
+}
+
+/* Link con l'aspetto di un pulsante */
+a.pulsante {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.75rem;
+	padding: 0.5rem 1rem;
+	border-radius: var(--raggio);
+	background: var(--inchiostro);
+	color: var(--su-inchiostro);
+	font-weight: 700;
+	text-decoration: none;
+}
+
+a.pulsante:hover {
+	background: var(--inchiostro-forte);
+	color: var(--su-inchiostro);
+}
+
+/* Riga con due campi affiancati */
+.due {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 1rem;
+}
+
+.indietro {
+	margin: 0 0 0.5rem;
+}
