@@ -73,3 +73,40 @@
 		<button type="submit" class="secondario">Ripeti la verifica</button>
 	</form>
 </div>
+
+<div class="foglio">
+	<h2>Pianificatore</h2>
+	<p class="tenue">
+		Ogni giorno alle 9: promemoria, scadenze, chiusura degli eventi e cancellazione dei dati 30
+		giorni dopo la fine. Prossimo giro: {formatDataOra(data.prossimoGiro)}.
+	</p>
+	{#if form?.giroFatto}
+		<p class="messaggio ok">Giro eseguito adesso.</p>
+	{/if}
+	{#if !data.giro}
+		<p class="tenue">Nessun giro dall'ultimo avvio dell'app.</p>
+	{:else}
+		<p>Ultimo giro: {formatDataOra(data.giro.quando)}.</p>
+		<ul>
+			<li>{data.giro.promemoria} promemoria inviati, {data.giro.scadute} iscrizioni scadute</li>
+			<li>{data.giro.chiusi} eventi chiusi, {data.giro.conclusi} conclusi</li>
+			<li>
+				{data.giro.archiviati} eventi archiviati ({data.giro.righeCancellate} righe e
+				{data.giro.emailCancellate} email cancellate)
+			</li>
+		</ul>
+		{#if data.giro.errori.length > 0}
+			<div class="messaggio errore">
+				<p>Problemi:</p>
+				<ul>
+					{#each data.giro.errori as problema, i (i)}
+						<li>{problema}</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+	{/if}
+	<form method="POST" action="?/giro" use:enhance>
+		<button type="submit" class="secondario">Esegui adesso un giro</button>
+	</form>
+</div>

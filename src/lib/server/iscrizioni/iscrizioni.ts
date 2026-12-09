@@ -19,6 +19,7 @@ export interface Iscrizione {
 	/** "AAAA-MM-GG", oppure null. */
 	dataNascita: string | null;
 	dataIscrizione: Date | null;
+	dataPromemoria: Date | null;
 	dataConferma: Date | null;
 	/** Tutti i campi della riga, per il riepilogo (si leggono con le colonne di campi.ts). */
 	campi: Campi;
@@ -96,6 +97,7 @@ export function daRiga({ id, campi }: Riga): Iscrizione {
 		cognomePartecipante: testo(campi.CognomePartecipante),
 		dataNascita: dataNascitaDaSharePoint(campi.DataNascita),
 		dataIscrizione: istante(campi.DataIscrizione),
+		dataPromemoria: istante(campi.DataPromemoria),
 		dataConferma: istante(campi.DataConferma),
 		campi
 	};
@@ -189,6 +191,14 @@ export async function creaIscrizione(
 		OperatoreModifica: 'modulo di iscrizione'
 	});
 	return daRiga(creata);
+}
+
+/** Chi riceve il link di conferma: il genitore (A, B) o l'adulto (D), con il nome per il saluto. */
+export function destinatarioLink(iscrizione: Iscrizione): { email: string; nome: string } {
+	const { campi } = iscrizione;
+	return iscrizione.percorso === 'D'
+		? { email: testo(campi.EmailRagazzo), nome: iscrizione.nomePartecipante }
+		: { email: testo(campi.EmailGenitore), nome: testo(campi.NomeGenitore) };
 }
 
 /** Toglie una iscrizione appena creata (per esempio se l'email non è partita). */

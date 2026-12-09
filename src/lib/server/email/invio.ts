@@ -8,7 +8,7 @@
  * info@). Nei log finiscono solo il tipo di email e il codice dell'iscrizione.
  */
 import { CASELLA_MITTENTE } from '$app/env/private';
-import { graph } from '../graph/client';
+import { graph, graphTutti } from '../graph/client';
 import { ErroreConfigurazione } from '../graph/token';
 
 export interface Email {
@@ -51,4 +51,21 @@ export async function inviaEmail(email: Email): Promise<void> {
 		await graph('DELETE', indirizzoBozza).catch(() => undefined);
 		throw errore;
 	}
+}
+
+/**
+ * Cancellazione a 30 giorni (§ 4.3): le email in "Posta inviata" con la categoria indicata
+ * vengono eliminate in modo definitivo (non passano dalla Posta eliminata). Restituisce
+ * quante ne ha cancellate.
+ */
+export async function cancellaEmailConCategoria(categoria: string): Promise<number> {
+	const filtro = `categories/any(c:c eq '${categoria.replace(/'/g, "''")}')`;
+	const parametri = new URLSearchParams({ $filter: filtro, $select: 'id', $top: '100' });
+	const messaggi = await graphTutti<{ id: string }>(
+		`/users/${casella()}/mailFolders/sentitems/messages?${parametri.toString()}`
+	);
+	for (const { id } of messaggi) {
+		await graph('POST', `/users/${casella()}/messages/${encodeURIComponent(id)}/permanentDelete`);
+	}
+	return messaggi.length;
 }

@@ -3,13 +3,16 @@ import { VERSIONE_APP } from '$app/env/private';
 import { configurazioneMancante } from '#lib/server/configurazione.ts';
 import { leggiSessione } from '#lib/server/accesso/sessione.ts';
 import { descriviVerifica, verificaColonne } from '#lib/server/elenchi/verifica.ts';
+import { inProva } from '#lib/server/graph/indirizzi.ts';
+import { avviaPianificatore } from '#lib/server/pianificatore/pianificatore.ts';
 import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 
 /**
  * All'avvio del server: scrive nel log la versione e le variabili del tenant che mancano;
  * se il tenant è configurato, verifica le colonne degli elenchi SharePoint (§ 4.2) senza
- * bloccare l'avvio. Dalla F2.5 qui si avvia anche il pianificatore.
+ * bloccare l'avvio, e avvia il pianificatore (F2.5). In sviluppo e con il finto Graph dei
+ * test il pianificatore non parte da solo: si prova dalla pagina di stato o nei test.
  */
 export const init: ServerInit = () => {
 	if (building) return;
@@ -27,6 +30,7 @@ export const init: ServerInit = () => {
 		.catch((errore: unknown) =>
 			console.log(`[elenchi] Verifica delle colonne non riuscita: ${String(errore)}`)
 		);
+	if (!dev && !inProva()) avviaPianificatore();
 };
 
 /** Intestazioni di sicurezza (§ 9). La Content-Security-Policy la aggiunge SvelteKit (vite.config.ts). */
