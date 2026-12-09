@@ -152,3 +152,97 @@ export function emailLinkConferma(dati: DatiLinkConferma): TestoEmail {
 		html: impagina({ prima: paragrafi, link: { indirizzo: dati.link, invito }, dopo })
 	};
 }
+
+/** Dati dell'evento per il riepilogo: anche cosa portare e il telefono del referente. */
+export interface EventoRiepilogo extends EventoEmail {
+	cosaPortare: string;
+	telefonoReferente: string;
+}
+
+export type EsitoEmail = 'confermata' | 'attesa' | 'promossa';
+
+export interface DatiEsito {
+	esito: EsitoEmail;
+	percorso: Percorso;
+	evento: EventoRiepilogo;
+	codice: string;
+	nomePartecipante: string;
+	cognomePartecipante: string;
+	/** Nome (o nomi) di chi riceve l'email. */
+	nomeDestinatario: string;
+}
+
+/**
+ * Email dopo la conferma dal link (riepilogo o lista d'attesa) e quando si libera un posto
+ * (risalita automatica dalla lista d'attesa). Nessun link: per annullare si risponde.
+ */
+export function emailEsito(dati: DatiEsito): TestoEmail {
+	const adulto = dati.percorso === 'D';
+	const partecipante = esc(`${dati.nomePartecipante} ${dati.cognomePartecipante}`);
+	const di = adulto ? 'la tua iscrizione' : `l'iscrizione di ${partecipante}`;
+	const evento = quandoDove(dati.evento);
+	const saluto = `Ciao ${esc(dati.nomeDestinatario)},`;
+	const codice = `Codice dell'iscrizione: <strong>${esc(dati.codice)}</strong>.`;
+
+	const dettagli: string[] = [];
+	if (dati.evento.cosaPortare) dettagli.push(`Cosa portare: ${esc(dati.evento.cosaPortare)}.`);
+	dettagli.push(
+		adulto
+			? "All'ingresso ti diciamo a quale tavolo giocherai."
+			: "All'ingresso vi diciamo a quale tavolo giocherà."
+	);
+	if (dati.evento.telefonoReferente) {
+		dettagli.push(
+			`Per qualsiasi cosa il giorno dell'evento: ${esc(dati.evento.telefonoReferente)}.`
+		);
+	}
+	const disdetta = adulto
+		? "Se non puoi più venire rispondi a questa email: il posto passa a chi è in lista d'attesa."
+		: "Se non potete più venire rispondete a questa email: il posto passa a chi è in lista d'attesa.";
+
+	switch (dati.esito) {
+		case 'confermata':
+			return {
+				oggetto: adulto
+					? `Iscrizione confermata: ${dati.evento.nome}`
+					: `Iscrizione confermata: ${dati.nomePartecipante} a ${dati.evento.nome}`,
+				html: impagina({
+					prima: [saluto, `${di} a ${evento} è confermata: il posto c'è.`, ...dettagli],
+					dopo: [disdetta, codice]
+				})
+			};
+		case 'promossa':
+			return {
+				oggetto: adulto
+					? `Si è liberato un posto: ${dati.evento.nome}`
+					: `Si è liberato un posto: ${dati.nomePartecipante} a ${dati.evento.nome}`,
+				html: impagina({
+					prima: [
+						saluto,
+						`si è liberato un posto: ${di} a ${evento}, che era in lista d'attesa, ora è confermata.`,
+						...dettagli
+					],
+					dopo: [disdetta, codice]
+				})
+			};
+		case 'attesa':
+			return {
+				oggetto: adulto
+					? `Lista d'attesa: ${dati.evento.nome}`
+					: `Lista d'attesa: ${dati.nomePartecipante} a ${dati.evento.nome}`,
+				html: impagina({
+					prima: [
+						saluto,
+						`abbiamo ricevuto la conferma, ma i posti per ${evento} sono già tutti presi: ${di} è in lista d'attesa.`,
+						`Se si libera un posto lo assegniamo in ordine di conferma e ${adulto ? 'ti' : 'vi'} scriviamo subito: non serve fare nulla.`
+					],
+					dopo: [
+						adulto
+							? "Se non ti interessa più rispondi a questa email, così togliamo l'iscrizione."
+							: "Se non vi interessa più rispondete a questa email, così togliamo l'iscrizione.",
+						codice
+					]
+				})
+			};
+	}
+}

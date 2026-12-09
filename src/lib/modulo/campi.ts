@@ -52,6 +52,11 @@ export interface Campo {
 	tipo: TipoCampo;
 	/** Colonna dell'elenco "Iscrizioni" in cui si salva il valore; assente = non si salva. */
 	colonna?: string;
+	/**
+	 * Etichetta neutra per i riepiloghi (pagina di conferma, registro): le etichette del modulo
+	 * parlano a chi compila ("Il tuo nome"), il riepilogo lo legge anche il genitore.
+	 */
+	riepilogo?: string;
 	/** Lunghezza massima del testo (SharePoint: 255 per le colonne di testo su una riga). */
 	maxLunghezza?: number;
 	/** In quali percorsi compare, e come. */
@@ -174,6 +179,7 @@ export const CAMPI: Campo[] = [
 		id: 'nomePartecipante',
 		tipo: 'testo',
 		colonna: 'NomePartecipante',
+		riepilogo: 'Nome del partecipante',
 		maxLunghezza: 80,
 		usi: {
 			A: {
@@ -200,6 +206,7 @@ export const CAMPI: Campo[] = [
 		id: 'cognomePartecipante',
 		tipo: 'testo',
 		colonna: 'CognomePartecipante',
+		riepilogo: 'Cognome del partecipante',
 		maxLunghezza: 80,
 		usi: {
 			A: {
@@ -226,6 +233,7 @@ export const CAMPI: Campo[] = [
 		id: 'emailPartecipante',
 		tipo: 'email',
 		colonna: 'EmailRagazzo',
+		riepilogo: 'Email del partecipante',
 		maxLunghezza: 120,
 		usi: {
 			B: {
@@ -248,6 +256,7 @@ export const CAMPI: Campo[] = [
 		id: 'cellulare',
 		tipo: 'telefono',
 		colonna: 'Cellulare',
+		riepilogo: 'Cellulare del partecipante',
 		maxLunghezza: 30,
 		usi: {
 			D: {
@@ -263,6 +272,7 @@ export const CAMPI: Campo[] = [
 		id: 'esperienza',
 		tipo: 'scelta',
 		colonna: 'Esperienza',
+		riepilogo: 'Ha già giocato di ruolo',
 		usi: {
 			A: {
 				momento: 'iscrizione',
@@ -294,6 +304,7 @@ export const CAMPI: Campo[] = [
 		id: 'nomeGenitore',
 		tipo: 'testo',
 		colonna: 'NomeGenitore',
+		riepilogo: 'Nome del genitore',
 		maxLunghezza: 80,
 		usi: {
 			A: {
@@ -314,6 +325,7 @@ export const CAMPI: Campo[] = [
 		id: 'cognomeGenitore',
 		tipo: 'testo',
 		colonna: 'CognomeGenitore',
+		riepilogo: 'Cognome del genitore',
 		maxLunghezza: 80,
 		usi: {
 			A: {
@@ -334,6 +346,7 @@ export const CAMPI: Campo[] = [
 		id: 'emailGenitore',
 		tipo: 'email',
 		colonna: 'EmailGenitore',
+		riepilogo: 'Email del genitore',
 		maxLunghezza: 120,
 		usi: {
 			A: {
@@ -357,6 +370,7 @@ export const CAMPI: Campo[] = [
 		id: 'cellGenitore',
 		tipo: 'telefono',
 		colonna: 'CellGenitore',
+		riepilogo: 'Cellulare del genitore',
 		maxLunghezza: 30,
 		usi: {
 			A: {
@@ -378,6 +392,7 @@ export const CAMPI: Campo[] = [
 		id: 'nomeConfermante',
 		tipo: 'testo',
 		colonna: 'NomeConfermante',
+		riepilogo: 'Confermata da',
 		maxLunghezza: 160,
 		usi: {
 			B: {
@@ -412,6 +427,7 @@ export const CAMPI: Campo[] = [
 		id: 'fotoVideo',
 		tipo: 'scelta',
 		colonna: 'FotoVideo',
+		riepilogo: 'Foto e video',
 		usi: {
 			A: {
 				momento: 'iscrizione',
@@ -443,6 +459,7 @@ export const CAMPI: Campo[] = [
 		id: 'fineEvento',
 		tipo: 'scelta',
 		colonna: 'FineEvento',
+		riepilogo: "Alla fine dell'evento",
 		usi: {
 			A: {
 				momento: 'iscrizione',
@@ -464,6 +481,7 @@ export const CAMPI: Campo[] = [
 		id: 'delegato',
 		tipo: 'testo',
 		colonna: 'Delegato',
+		riepilogo: 'Persona delegata al ritiro',
 		maxLunghezza: 160,
 		usi: {
 			A: {
@@ -614,4 +632,30 @@ export function campiDi(percorso: Percorso, momento: Momento): CampoInUso[] {
 		if (uso && uso.momento === momento) risultato.push({ ...campo, ...uso });
 	}
 	return risultato;
+}
+
+export interface VoceRiepilogo {
+	etichetta: string;
+	valore: string;
+}
+
+/**
+ * Riepilogo di un'iscrizione: per i campi salvati del percorso, nei momenti indicati,
+ * etichetta neutra e valore letto dalle colonne (le voci vuote si saltano).
+ */
+export function riepilogoDi(
+	percorso: Percorso,
+	momenti: readonly Momento[],
+	colonne: Record<string, unknown>
+): VoceRiepilogo[] {
+	const voci: VoceRiepilogo[] = [];
+	for (const momento of momenti) {
+		for (const campo of campiDi(percorso, momento)) {
+			if (!campo.colonna) continue;
+			const valore = colonne[campo.colonna];
+			if (typeof valore !== 'string' || !valore.trim()) continue;
+			voci.push({ etichetta: campo.riepilogo ?? campo.etichetta, valore: valore.trim() });
+		}
+	}
+	return voci;
 }
