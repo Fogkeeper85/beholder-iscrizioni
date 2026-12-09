@@ -1,0 +1,19 @@
+# File che non servono per compilare l'immagine (o che non devono finirci dentro).
+.git
+.github
+.svelte-kit
+build
+node_modules
+test-results
+playwright-report
+deploy
+docs
+*.md
+.env
+.env.*
+!.env.example
+!.env.test
+app.env
+app.env.example
+Dockerfile
+.dockerignore

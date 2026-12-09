@@ -9,11 +9,12 @@ node_modules
 .DS_Store
 Thumbs.db
 
-# Env: i segreti stanno solo nel .env sul NAS
+# Env: i segreti stanno solo nel .env e nell'app.env sul NAS
 .env
 .env.*
 !.env.example
 !.env.test
+app.env
 
 # Vite
 vite.config.js.timestamp-*
