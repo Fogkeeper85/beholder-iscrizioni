@@ -1,0 +1,42 @@
+# Indirizzo di facciata (F2.7): pubblica la cartella facciata/ su GitHub Pages, servita come
+# https://iscrizioni.amicidelbeholder.it (dominio impostato in Settings → Pages; con un
+# workflow il file CNAME non serve). Parte a ogni modifica della cartella su main, oppure a
+# mano da Actions → "Facciata" → Run workflow.
+name: Facciata
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'facciata/**'
+      - '.github/workflows/facciata.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblicazione.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Ogni percorso che non esiste (/conferma/…, /e/…) riceve la stessa pagina di rimando
+      - name: Pagina 404 uguale alla principale
+        run: cp facciata/index.html facciata/404.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: facciata
+
+      - id: pubblicazione
+        uses: actions/deploy-pages@v4

@@ -150,6 +150,36 @@ variabili), Claude fornisce il file completo, già con la versione giusta: si ca
 quello vecchio con File Station prima di "Arresta → Crea". Per tornare indietro si rimette la
 versione precedente e si ripete il passo 2: non c'è un database da migrare.
 
+## Indirizzo di facciata (F2.7)
+
+Tailscale Funnel accetta solo nomi `*.ts.net`. Per scrivere `https://iscrizioni.amicidelbeholder.it`
+nelle email e nei QR, quell'indirizzo è una pagina statica su GitHub Pages (cartella
+`facciata/`, pubblicata dal workflow `facciata.yml`) che rimanda all'app conservando percorso e
+parametri: `…amicidelbeholder.it/conferma/K7PX2MQA` porta a `…mora-deneb.ts.net/conferma/K7PX2MQA`.
+Da fare una volta, nell'ordine (Claude li propone in chat uno alla volta):
+
+1. **Verifica del dominio su GitHub** (protegge `amicidelbeholder.it` e i suoi sottodomini da
+   chi volesse usarli su GitHub): foto del profilo → Settings → Pages → Add a domain →
+   `amicidelbeholder.it`. GitHub mostra un record TXT (`_github-pages-challenge-…`): si crea
+   nel pannello DNS di Aruba, poi si torna su GitHub e si preme Verify.
+2. **Pages nel repository**: `beholder-iscrizioni` → Settings → Pages → Source: **GitHub
+   Actions**.
+3. **Prima pubblicazione**: Actions → "Facciata" → Run workflow (parte da solo anche quando
+   cambia la cartella `facciata/` su `main`).
+4. **Dominio nel repository, prima del DNS**: Settings → Pages → Custom domain →
+   `iscrizioni.amicidelbeholder.it` → Save. Con un workflow il file `CNAME` non serve.
+5. **Record DNS su Aruba**: CNAME con nome `iscrizioni` e valore `fogkeeper85.github.io`
+   (senza il nome del repository).
+6. **HTTPS**: quando GitHub ha verificato il DNS, spuntare "Enforce HTTPS" (può servire fino a
+   24 ore).
+7. **Prova** dal telefono, su rete mobile: `https://iscrizioni.amicidelbeholder.it/` deve
+   portare all'app; un link `/e/<evento>` alla pagina di quell'evento.
+8. **App**: nel `docker-compose.yml` del NAS `INDIRIZZO_FACCIATA:
+https://iscrizioni.amicidelbeholder.it`, poi "Arresta → Crea". `ORIGIN` resta l'indirizzo
+   `ts.net`: è quello su cui l'app riceve i moduli.
+
+Senza JavaScript la pagina porta solo alla pagina iniziale dell'app, dopo 5 secondi.
+
 ## Se qualcosa non va
 
 | Messaggio nel log dell'app                                                          | Cosa fare                                                                                                            |
@@ -172,4 +202,9 @@ versione precedente e si ripete il passo 2: non c'è un database da migrare.
 - Tailscale, auth key: https://tailscale.com/docs/features/access-control/auth-keys.md
 - Tailscale, scadenza delle chiavi disattivata per i dispositivi con tag:
   https://tailscale.com/docs/features/access-control/key-expiry
+- GitHub Pages, dominio personalizzato (CNAME verso `<utente>.github.io`, dominio da aggiungere
+  in GitHub prima del DNS, file `CNAME` ignorato con un workflow):
+  https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site
+- GitHub Pages, verifica del dominio (record TXT `_github-pages-challenge-…`):
+  https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages
 - Impianto di riferimento: repository `fogkeeper85/doposcuola`, `docs/INSTALLAZIONE.md`
