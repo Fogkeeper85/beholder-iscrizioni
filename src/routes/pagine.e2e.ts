@@ -23,9 +23,7 @@ test('il controllo di salute risponde ok', async ({ request }) => {
 	expect(await risposta.json()).toEqual({ status: 'ok' });
 });
 
-test('la pagina degli organizzatori e la privacy esistono', async ({ page }) => {
-	await page.goto('/organizzatori');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Organizzatori');
+test('la pagina della privacy esiste', async ({ page }) => {
 	await page.goto('/privacy');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Informativa sulla privacy');
 });

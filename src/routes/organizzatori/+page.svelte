@@ -1,9 +1,19 @@
-<!--
-	Area degli organizzatori: in questa fase un segnaposto. L'accesso con Microsoft e l'elenco
-	degli eventi arrivano con F1.3 e F1.4.
--->
-<h1>Organizzatori</h1>
+<script lang="ts">
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+</script>
+
+<svelte:head>
+	<title>Eventi – Amici del Beholder</title>
+</svelte:head>
+
+<h1>Eventi</h1>
 
 <div class="foglio">
-	<p>L'accesso con l'account Microsoft degli Amici del Beholder sarà disponibile a breve.</p>
+	<p>
+		Ciao {data.organizzatore.nome}, sei entrato come
+		<strong>{data.organizzatore.ruolo.toLowerCase()}</strong>.
+	</p>
+	<p class="tenue">L'elenco degli eventi e la creazione di un evento arrivano con il passo F1.4.</p>
 </div>

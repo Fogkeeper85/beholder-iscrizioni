@@ -13,6 +13,7 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { COLONNE_ATTESE, ELENCHI } from '../elenchi/colonne.ts';
+import { creaFintoEntra } from './finto-entra.ts';
 
 export interface RigaFinta {
 	id: string;
@@ -191,7 +192,6 @@ async function gestisci(
 ): Promise<boolean> {
 	const url = new URL(richiesta.url ?? '/', 'http://finto');
 	const metodo = richiesta.method ?? 'GET';
-	stato.richieste.push({ metodo, percorso: url.pathname });
 
 	// Errori forzati dai test (uno per chiamata, in ordine)
 	if (stato.errori.length > 0 && url.pathname.startsWith('/v1.0/')) {
@@ -217,23 +217,6 @@ async function gestisci(
 		stato.errori = [];
 		rispondi(risposta, 204);
 		return true;
-	}
-
-	// Token dell'app
-	if (metodo === 'POST' && /^\/login\/[^/]+\/oauth2\/v2\.0\/token$/.test(url.pathname)) {
-		const corpo = new URLSearchParams(await leggiCorpo(richiesta));
-		if (corpo.get('grant_type') === 'client_credentials') {
-			if (!corpo.get('client_id') || !corpo.get('client_secret')) {
-				return (errore(risposta, 400, 'invalid_request'), true);
-			}
-			rispondi(risposta, 200, {
-				token_type: 'Bearer',
-				expires_in: 3600,
-				access_token: 'token-finto'
-			});
-			return true;
-		}
-		return false;
 	}
 
 	if (!url.pathname.startsWith('/v1.0/')) return false;
@@ -329,14 +312,28 @@ export interface FintoGraph {
 	chiudi: () => Promise<void>;
 }
 
-/** Avvia il finto servizio sulla porta indicata (0 = una porta libera). */
-export function avviaFintoGraph(
+/** Avvia il finto servizio sulla porta indicata (0 = una porta libera), con l'accesso finto. */
+export async function avviaFintoGraph(
 	porta = 0,
 	stato: StatoFinto = statoIniziale()
 ): Promise<FintoGraph> {
 	const gestori: FintoGraph['gestori'] = [];
+	const servizio = await avviaServer(porta, stato, gestori);
+	gestori.push(await creaFintoEntra(servizio.origine));
+	return servizio;
+}
+
+function avviaServer(
+	porta: number,
+	stato: StatoFinto,
+	gestori: FintoGraph['gestori']
+): Promise<FintoGraph> {
 	const server: Server = createServer((richiesta, risposta) => {
 		void (async () => {
+			stato.richieste.push({
+				metodo: richiesta.method ?? 'GET',
+				percorso: new URL(richiesta.url ?? '/', 'http://finto').pathname
+			});
 			try {
 				for (const gestore of gestori) {
 					if (await gestore(richiesta, risposta)) return;

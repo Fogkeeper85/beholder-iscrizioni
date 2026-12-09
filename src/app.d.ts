@@ -1,17 +1,14 @@
 // Vedi https://svelte.dev/docs/kit/types#app.d.ts
+import type { Organizzatore } from '#lib/server/accesso/sessione.ts';
 
 declare global {
 	namespace App {
 		interface Locals {
 			/**
-			 * Organizzatore collegato (ruolo letto dal token Microsoft), oppure null.
-			 * Impostato in hooks.server.ts dalla fase F1.3.
+			 * Organizzatore collegato (nome, email e ruolo letti dal token Microsoft e tenuti nel
+			 * cookie di sessione firmato), oppure null. Impostato in hooks.server.ts.
 			 */
-			organizzatore: {
-				nome: string;
-				email: string;
-				ruolo: 'Amministratore' | 'Organizzatore';
-			} | null;
+			organizzatore: Organizzatore | null;
 		}
 		// interface Error {}
 		// interface PageData {}

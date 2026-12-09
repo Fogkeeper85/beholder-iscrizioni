@@ -1,7 +1,9 @@
 import { building, dev } from '$app/env';
 import { VERSIONE_APP } from '$app/env/private';
 import { configurazioneMancante } from '#lib/server/configurazione.ts';
+import { leggiSessione } from '#lib/server/accesso/sessione.ts';
 import { descriviVerifica, verificaColonne } from '#lib/server/elenchi/verifica.ts';
+import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 
 /**
@@ -55,8 +57,23 @@ function aggiungiIntestazioni(response: Response): Response {
 	}
 }
 
+/** Prefissi riservati: senza sessione si va alla pagina di accesso. */
+const RISERVATI = ['/organizzatori', '/amministrazione'];
+
 export const handle: Handle = async ({ event, resolve }) => {
-	// La sessione degli organizzatori arriva con la fase F1.3.
-	event.locals.organizzatore = null;
+	// 1. Sessione dal cookie firmato
+	event.locals.organizzatore = leggiSessione(event.cookies);
+
+	// 2. Area riservata: accesso obbligatorio. Il ruolo lo controllano i +layout.server.ts
+	//    e le azioni delle pagine (§ 7), così anche la pagina d'errore ha le intestazioni.
+	const percorso = event.url.pathname;
+	if (
+		!event.locals.organizzatore &&
+		RISERVATI.some((p) => percorso === p || percorso.startsWith(`${p}/`))
+	) {
+		const dopo = encodeURIComponent(percorso + event.url.search);
+		redirect(303, `/accesso?dopo=${dopo}`);
+	}
+
 	return aggiungiIntestazioni(await resolve(event));
 };

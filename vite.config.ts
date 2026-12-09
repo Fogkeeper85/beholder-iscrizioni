@@ -13,8 +13,8 @@ export default defineConfig({
 			adapter: adapter(),
 			// Content-Security-Policy (§ 9 delle istruzioni): solo risorse dell'app stessa. In
 			// modalità "auto" SvelteKit aggiunge hash o nonce per i propri script in linea.
-			// form-action include login.microsoftonline.com perché l'accesso degli organizzatori
-			// parte da un modulo che manda il browser a Microsoft (F1.3).
+			// L'accesso con Microsoft parte da un link (GET), non da un modulo, così
+			// form-action può restare 'self'.
 			csp: {
 				mode: 'auto',
 				directives: {
@@ -29,7 +29,7 @@ export default defineConfig({
 					'worker-src': ['self'],
 					'object-src': ['none'],
 					'base-uri': ['self'],
-					'form-action': ['self', 'https://login.microsoftonline.com'],
+					'form-action': ['self'],
 					'frame-ancestors': ['none']
 				}
 			}
@@ -44,7 +44,9 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}'],
+					// I test avviano il finto Graph sulla porta di `.env.test`: un file alla volta
+					fileParallelism: false
 				}
 			}
 		]

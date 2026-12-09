@@ -30,10 +30,21 @@
 				>
 					Eventi
 				</a>
-				<span class="chi">{data.organizzatore.nome}</span>
+				{#if data.organizzatore.ruolo === 'Amministratore'}
+					<a
+						href={resolve('/amministrazione/stato')}
+						aria-current={attuale('/amministrazione') ? 'page' : undefined}
+					>
+						Stato
+					</a>
+				{/if}
+				<span class="chi" title={data.organizzatore.email}>{data.organizzatore.nome}</span>
+				<form method="POST" action={resolve('/esci')}>
+					<button type="submit" class="secondario esci">Esci</button>
+				</form>
 			</nav>
 		{:else}
-			<a class="tenue accesso" href={resolve('/organizzatori')}>Organizzatori</a>
+			<a class="tenue accesso" href={resolve('/accesso')}>Organizzatori</a>
 		{/if}
 	</div>
 </header>
@@ -87,6 +98,15 @@
 
 	.chi {
 		font-weight: 600;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		max-width: 10rem;
+	}
+
+	.esci {
+		min-height: 2.25rem;
+		padding: 0.25rem 0.75rem;
 	}
 
 	.accesso {
