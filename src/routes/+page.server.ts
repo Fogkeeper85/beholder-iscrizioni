@@ -1,17 +1,23 @@
 import { tenantConfigurato } from '#lib/server/configurazione.ts';
-import { eventiAperti } from '#lib/server/eventi/eventi.ts';
+import { resolve } from '$app/paths';
+import { eventiAperti, pubblico } from '#lib/server/eventi/eventi.ts';
+import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 /**
- * Pagina pubblica: gli eventi con le iscrizioni aperte. Se gli elenchi non rispondono si
- * mostra un avviso invece di un errore: la pagina è per le famiglie.
+ * Pagina pubblica: gli eventi con le iscrizioni aperte; se ce n'è uno solo si va diretti al
+ * suo modulo (§ 6.1). Se gli elenchi non rispondono si mostra un avviso invece di un errore:
+ * la pagina è per le famiglie.
  */
 export const load: PageServerLoad = async () => {
 	if (!tenantConfigurato()) return { eventi: [], avviso: true };
+	let eventi;
 	try {
-		return { eventi: await eventiAperti(), avviso: false };
+		eventi = await eventiAperti();
 	} catch (errore) {
 		console.log(`[pubblico] Eventi aperti non leggibili: ${String(errore)}`);
 		return { eventi: [], avviso: true };
 	}
+	if (eventi.length === 1) redirect(303, resolve('/e/[slug]', { slug: eventi[0].slug }));
+	return { eventi: eventi.map(pubblico), avviso: false };
 };

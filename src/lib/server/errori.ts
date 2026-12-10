@@ -4,6 +4,7 @@
  * tecnico (senza dati personali) finisce nel log.
  */
 import { error } from '@sveltejs/kit';
+import { avvisa } from './avvisi';
 import { ErroreGraph } from './graph/client';
 import { ErroreConfigurazione } from './graph/token';
 
@@ -13,7 +14,7 @@ export async function conElenchi<T>(operazione: () => Promise<T>, cosa: string):
 		return await operazione();
 	} catch (errore) {
 		if (errore instanceof ErroreGraph || errore instanceof ErroreConfigurazione) {
-			console.log(`[elenchi] ${cosa} non riuscito: ${errore.message}`);
+			await avvisa('elenchi', `Non riuscito: ${cosa} (${errore.message}).`);
 			error(503, `Non riesco a ${cosa}: gli elenchi SharePoint non rispondono. Riprova tra poco.`);
 		}
 		throw errore;

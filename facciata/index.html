@@ -1,0 +1,47 @@
+<!doctype html>
+<!--
+	Indirizzo di facciata (F2.7): https://iscrizioni.amicidelbeholder.it è questa pagina, su
+	GitHub Pages. Rimanda all'app sul NAS (Tailscale Funnel accetta solo nomi *.ts.net)
+	conservando percorso e parametri, così i link nelle email e nei QR
+	(…/conferma/CODICE, …/e/evento) arrivano alla pagina giusta. Il workflow facciata.yml la
+	pubblica anche come 404.html, la pagina che GitHub Pages mostra per ogni altro percorso.
+	Nessun dato passa da qui: GitHub vede solo l'indirizzo richiesto, come ogni sito.
+-->
+<html lang="it">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<meta name="referrer" content="no-referrer" />
+		<title>Iscrizioni – Amici del Beholder</title>
+		<script>
+			// Stesso percorso, stessi parametri, sull'indirizzo dell'app (sempre lo stesso host)
+			location.replace(
+				'https://iscrizioni.mora-deneb.ts.net' + location.pathname + location.search + location.hash
+			);
+		</script>
+		<meta http-equiv="refresh" content="5; url=https://iscrizioni.mora-deneb.ts.net/" />
+		<style>
+			body {
+				font-family: system-ui, sans-serif;
+				max-width: 36rem;
+				margin: 3rem auto;
+				padding: 0 1rem;
+				line-height: 1.5;
+				color: #27222b;
+				background: #f6f1e7;
+			}
+			a {
+				color: #5a2d82;
+			}
+		</style>
+	</head>
+	<body>
+		<p>Ti stiamo portando al sito delle iscrizioni degli Amici del Beholder…</p>
+		<p>
+			Se non succede nulla apri
+			<a href="https://iscrizioni.mora-deneb.ts.net/">iscrizioni.mora-deneb.ts.net</a>. È normale
+			che l'indirizzo cambi: è il computer su cui gira il nostro sistema di iscrizione.
+		</p>
+	</body>
+</html>

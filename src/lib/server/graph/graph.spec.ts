@@ -66,7 +66,7 @@ describe('chiamate a Graph', () => {
 
 	it('riprova sugli errori temporanei e poi riesce', async () => {
 		finto.stato.errori = [503, 429];
-		expect(await colonne(ELENCHI.tavoli)).toContain('Master');
+		expect((await colonne(ELENCHI.tavoli)).map((c) => c.nome)).toContain('Master');
 	});
 
 	it('dopo troppi errori temporanei segnala un ErroreGraph con stato e codice', async () => {
@@ -145,6 +145,21 @@ describe('verifica delle colonne', () => {
 		expect(esito.mancanti).toEqual({ Tavoli: ['Master', 'Posti'] });
 		expect(descriviVerifica(esito)[0]).toBe(
 			'[elenchi] In "Tavoli" mancano le colonne: Master, Posti.'
+		);
+	});
+
+	it('segnala i valori che mancano nelle colonne a scelta', async () => {
+		const iscrizioni = finto.stato.elenchi[ELENCHI.iscrizioni];
+		iscrizioni.scelte = {
+			Percorso: ['A genitore sotto 14', 'B ragazzo 14-17', 'D adulto'],
+			Esperienza: ['Mai', 'Qualche volta', 'Spesso']
+		};
+		const esito = await verificaColonne();
+		iscrizioni.scelte = {};
+		expect(esito.ok).toBe(false);
+		expect(esito.scelteMancanti).toEqual({ Iscrizioni: { Percorso: ['A genitore'] } });
+		expect(descriviVerifica(esito)[0]).toBe(
+			'[elenchi] In "Iscrizioni" la colonna a scelta "Percorso" non ha i valori: «A genitore».'
 		);
 	});
 });

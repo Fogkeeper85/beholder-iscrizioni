@@ -38,6 +38,50 @@ export interface Evento {
 	note: string;
 }
 
+/** Quello che le pagine pubbliche possono mostrare: niente note interne né nomi di organizzatori. */
+export type EventoPubblico = Pick<
+	Evento,
+	| 'id'
+	| 'nome'
+	| 'slug'
+	| 'dataInizio'
+	| 'dataFine'
+	| 'luogo'
+	| 'descrizione'
+	| 'postiMax'
+	| 'etaMinima'
+	| 'etaMassima'
+	| 'adultiAmmessi'
+	| 'chiusuraIscrizioni'
+>;
+
+/** Riduce un evento ai dati pubblici, prima di passarlo a una pagina pubblica. */
+export function pubblico(evento: Evento): EventoPubblico {
+	return {
+		id: evento.id,
+		nome: evento.nome,
+		slug: evento.slug,
+		dataInizio: evento.dataInizio,
+		dataFine: evento.dataFine,
+		luogo: evento.luogo,
+		descrizione: evento.descrizione,
+		postiMax: evento.postiMax,
+		etaMinima: evento.etaMinima,
+		etaMassima: evento.etaMassima,
+		adultiAmmessi: evento.adultiAmmessi,
+		chiusuraIscrizioni: evento.chiusuraIscrizioni
+	};
+}
+
+/** Le iscrizioni sono aperte adesso? Stato Aperto e dentro la finestra di apertura. */
+export function iscrizioniAperte(evento: Evento, adesso = new Date()): boolean {
+	return (
+		evento.stato === 'Aperto' &&
+		evento.aperturaIscrizioni <= adesso &&
+		adesso < evento.chiusuraIscrizioni
+	);
+}
+
 /** Dati di un evento come arrivano dal modulo (stringhe), prima della validazione. */
 export interface ModuloEvento {
 	nome: string;
@@ -281,9 +325,7 @@ export async function eventiAperti(adesso = new Date()): Promise<Evento[]> {
 		filtro: `fields/Stato eq ${apici('Aperto')}`,
 		ordina: 'fields/DataInizio asc'
 	});
-	return aperti
-		.map(daRiga)
-		.filter((e) => e.aperturaIscrizioni <= adesso && adesso < e.chiusuraIscrizioni);
+	return aperti.map(daRiga).filter((e) => iscrizioniAperte(e, adesso));
 }
 
 export async function evento(id: string): Promise<Evento | null> {

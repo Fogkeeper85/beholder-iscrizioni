@@ -6,7 +6,9 @@
 	let { data, form }: PageProps = $props();
 	const problemi = $derived(
 		data.verifica
-			? Object.keys(data.verifica.mancanti).length + Object.keys(data.verifica.errori).length
+			? Object.keys(data.verifica.mancanti).length +
+					Object.keys(data.verifica.scelteMancanti).length +
+					Object.keys(data.verifica.errori).length
 			: 0
 	);
 </script>
@@ -44,7 +46,7 @@
 		</p>
 	{:else if problemi === 0}
 		<p class="messaggio ok">
-			Tutte le colonne ci sono (verifica del {formatDataOra(data.verifica.quando)}).
+			Tutte le colonne e le scelte ci sono (verifica del {formatDataOra(data.verifica.quando)}).
 		</p>
 	{:else}
 		<div class="messaggio errore">
@@ -52,6 +54,14 @@
 			<ul>
 				{#each Object.entries(data.verifica.mancanti) as [elenco, colonne] (elenco)}
 					<li>In <strong>{elenco}</strong> mancano: {colonne.join(', ')}</li>
+				{/each}
+				{#each Object.entries(data.verifica.scelteMancanti) as [elenco, perColonna] (elenco)}
+					{#each Object.entries(perColonna) as [colonna, valori] (colonna)}
+						<li>
+							In <strong>{elenco}</strong> la colonna a scelta <strong>{colonna}</strong> non ha i
+							valori: {valori.map((v) => `«${v}»`).join(', ')}
+						</li>
+					{/each}
 				{/each}
 				{#each Object.entries(data.verifica.errori) as [elenco, motivo] (elenco)}
 					<li>Elenco <strong>{elenco}</strong> non raggiungibile: {motivo}</li>
@@ -61,5 +71,42 @@
 	{/if}
 	<form method="POST" action="?/verifica" use:enhance>
 		<button type="submit" class="secondario">Ripeti la verifica</button>
+	</form>
+</div>
+
+<div class="foglio">
+	<h2>Pianificatore</h2>
+	<p class="tenue">
+		Ogni giorno alle 9: promemoria, scadenze, chiusura degli eventi e cancellazione dei dati 30
+		giorni dopo la fine. Prossimo giro: {formatDataOra(data.prossimoGiro)}.
+	</p>
+	{#if form?.giroFatto}
+		<p class="messaggio ok">Giro eseguito adesso.</p>
+	{/if}
+	{#if !data.giro}
+		<p class="tenue">Nessun giro dall'ultimo avvio dell'app.</p>
+	{:else}
+		<p>Ultimo giro: {formatDataOra(data.giro.quando)}.</p>
+		<ul>
+			<li>{data.giro.promemoria} promemoria inviati, {data.giro.scadute} iscrizioni scadute</li>
+			<li>{data.giro.chiusi} eventi chiusi, {data.giro.conclusi} conclusi</li>
+			<li>
+				{data.giro.archiviati} eventi archiviati ({data.giro.righeCancellate} righe e
+				{data.giro.emailCancellate} email cancellate)
+			</li>
+		</ul>
+		{#if data.giro.errori.length > 0}
+			<div class="messaggio errore">
+				<p>Problemi:</p>
+				<ul>
+					{#each data.giro.errori as problema, i (i)}
+						<li>{problema}</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+	{/if}
+	<form method="POST" action="?/giro" use:enhance>
+		<button type="submit" class="secondario">Esegui adesso un giro</button>
 	</form>
 </div>

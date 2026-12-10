@@ -98,5 +98,4 @@ export const STATI_ISCRIZIONE = [
 ] as const;
 export type StatoIscrizione = (typeof STATI_ISCRIZIONE)[number];
 
-export const PERCORSI = ['A genitore sotto 14', 'B ragazzo 14-17', 'D adulto'] as const;
-export type Percorso = (typeof PERCORSI)[number];
+// I valori della colonna "Percorso" stanno in `PERCORSO_IN_SHAREPOINT` (src/lib/modulo/campi.ts).
