@@ -22,11 +22,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  pubblica:
+  # Due job, come nell'esempio ufficiale: la pubblicazione parte solo quando il pacchetto è
+  # caricato del tutto, e in caso di errore si può ripetere solo "pubblica" senza ricaricarlo.
+  prepara:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.pubblicazione.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -38,5 +37,12 @@ jobs:
         with:
           path: facciata
 
+  pubblica:
+    needs: prepara
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblicazione.outputs.page_url }}
+    steps:
       - id: pubblicazione
         uses: actions/deploy-pages@v5
