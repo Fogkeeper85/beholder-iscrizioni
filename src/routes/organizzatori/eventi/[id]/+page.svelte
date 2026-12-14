@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { formatDataOra, formatIntervallo } from '#lib/format.ts';
+	import { fasciaEta, formatDataOra, formatIntervallo } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -34,8 +34,8 @@
 	<p>
 		<strong>Posti:</strong>
 		{data.evento.postiMax} ·
-		<strong>Età:</strong> dai {data.evento.etaMinima} anni{#if data.evento.etaMassima !== null}
-			ai {data.evento.etaMassima}{/if}, {data.evento.adultiAmmessi
+		<strong>Età:</strong>
+		{fasciaEta(data.evento.etaMinima, data.evento.etaMassima)}, {data.evento.adultiAmmessi
 			? 'adulti ammessi'
 			: 'solo minorenni'}
 	</p>

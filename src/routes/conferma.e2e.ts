@@ -48,6 +48,9 @@ test('il genitore conferma dal link (percorso A) e riceve il riepilogo', async (
 	await page.getByRole('button', { name: "Conferma l'iscrizione" }).click();
 
 	await expect(page.getByText("L'iscrizione di Leo è confermata: il posto c'è.")).toBeVisible();
+	// Dal collaudo del 14/12: spazio prima del luogo, verbo al plurale per le famiglie
+	await expect(page.getByText(/\d · Palazzo Duemiglia/)).toBeVisible();
+	await expect(page.getByText('Se non potete più venire scrivete a info@')).toBeVisible();
 	const stato = await statoFinto(request);
 	expect(stato.elenchi.Iscrizioni[0].fields).toMatchObject({
 		Stato: 'Confermata',

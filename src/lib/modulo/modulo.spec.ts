@@ -216,7 +216,7 @@ describe('scelta del percorso', () => {
 		expect(scegliPercorso(CHI_FIGLIO, '2019-03-07', evento, oggi)).toMatchObject({
 			ok: false,
 			messaggio:
-				"Questo evento è per partecipanti dai 8 anni in su: il giorno dell'evento avrà 7 anni."
+				"Questo evento è per partecipanti dagli 8 anni in su: il giorno dell'evento avrà 7 anni."
 		});
 	});
 

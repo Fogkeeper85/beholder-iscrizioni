@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { etaAllaData, formatData, formatGiorno, formatIntervallo, formatOra } from './format';
+import {
+	conPreposizione,
+	conPunto,
+	fasciaEta,
+	etaAllaData,
+	formatData,
+	formatGiorno,
+	formatIntervallo,
+	formatOra
+} from './format';
 
 describe('date nel fuso Europe/Rome', () => {
 	// Le 23:30 UTC del 2 gennaio sono le 00:30 del 3 gennaio in Italia
@@ -42,5 +51,30 @@ describe('età alla data dell’evento', () => {
 
 	it('rifiuta una data di nascita malformata', () => {
 		expect(() => etaAllaData('2013/01/03', evento)).toThrow('Data di nascita non valida');
+	});
+});
+
+describe('preposizione davanti agli anni', () => {
+	it('segue il suono del numero', () => {
+		expect(conPreposizione('da', 8)).toBe('dagli 8');
+		expect(conPreposizione('da', 11)).toBe('dagli 11');
+		expect(conPreposizione('da', 10)).toBe('dai 10');
+		expect(conPreposizione('da', 14)).toBe('dai 14');
+		expect(conPreposizione('a', 18)).toBe('ai 18');
+		expect(conPreposizione('a', 11)).toBe('agli 11');
+		expect(conPreposizione('a', 83)).toBe('agli 83');
+	});
+});
+
+describe("fascia d'età e punto in mezzo", () => {
+	it('scrive la fascia con le preposizioni giuste', () => {
+		expect(fasciaEta(8, null)).toBe('dagli 8 anni');
+		expect(fasciaEta(10, 14)).toBe('dai 10 ai 14 anni');
+		expect(fasciaEta(8, 11)).toBe('dagli 8 agli 11 anni');
+	});
+	it('mette il punto con gli spazi solo tra le parti presenti', () => {
+		expect(conPunto('sabato', 'Sede')).toBe('sabato · Sede');
+		expect(conPunto('sabato', null)).toBe('sabato');
+		expect(conPunto('sabato', '')).toBe('sabato');
 	});
 });

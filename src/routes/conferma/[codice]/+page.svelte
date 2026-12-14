@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import ModuloCampi from '#lib/components/ModuloCampi.svelte';
-	import { formatIntervallo } from '#lib/format.ts';
+	import { conPunto, formatIntervallo } from '#lib/format.ts';
 	import { sezioniDi } from '#lib/modulo/campi.ts';
 	import type { PageProps } from './$types';
 
@@ -43,8 +43,7 @@
 	<div class="foglio">
 		<p>
 			<strong>{data.evento.nome}</strong> ·
-			{formatIntervallo(data.evento.dataInizio, data.evento.dataFine)}{#if data.evento.luogo}
-				· {data.evento.luogo}{/if}
+			{conPunto(formatIntervallo(data.evento.dataInizio, data.evento.dataFine), data.evento.luogo)}
 		</p>
 		<p class="tenue">Codice dell'iscrizione: <strong>{data.codice}</strong></p>
 	</div>
@@ -68,8 +67,8 @@
 			{/if}
 			<p>
 				All'ingresso {adulto ? 'ti diciamo' : 'vi diciamo'} a quale tavolo giocare. Se non
-				{adulto ? 'puoi' : 'potete'} più venire scrivi a info@amicidelbeholder.it: il posto passa a chi
-				è in lista d'attesa.
+				{adulto ? 'puoi' : 'potete'} più venire {adulto ? 'scrivi' : 'scrivete'} a info@amicidelbeholder.it:
+				il posto passa a chi è in lista d'attesa.
 			</p>
 		{:else if data.stato === "Lista d'attesa"}
 			<div class="messaggio errore">

@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import ModuloCampi from '#lib/components/ModuloCampi.svelte';
-	import { formatDataOra, formatIntervallo } from '#lib/format.ts';
+	import { fasciaEta, formatDataOra, formatIntervallo } from '#lib/format.ts';
 	import {
 		CHI_FIGLIO,
 		CHI_ME,
@@ -52,10 +52,11 @@
 	{#if evento.luogo}<p><strong>Dove:</strong> {evento.luogo}</p>{/if}
 	{#if evento.descrizione}<p class="descrizione">{evento.descrizione}</p>{/if}
 	<p>
-		<strong>Per chi:</strong> dai {evento.etaMinima} anni{#if evento.etaMassima !== null}
-			ai {evento.etaMassima}{/if}{evento.adultiAmmessi
+		<strong>Per chi:</strong>
+		{fasciaEta(evento.etaMinima, evento.etaMassima)}{evento.adultiAmmessi
 			? ', aperto anche agli adulti'
-			: ', solo minorenni'}. {evento.postiMax} posti, in ordine di conferma. La partecipazione è gratuita.
+			: ', solo minorenni'}. {evento.postiMax}
+		posti, in ordine di conferma. La partecipazione è gratuita.
 	</p>
 	{#if data.aperto}
 		<p>
