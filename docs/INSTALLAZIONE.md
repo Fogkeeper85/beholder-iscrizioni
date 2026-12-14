@@ -180,6 +180,19 @@ https://iscrizioni.amicidelbeholder.it`, poi "Arresta → Crea". `ORIGIN` resta 
 
 Senza JavaScript la pagina porta solo alla pagina iniziale dell'app, dopo 5 secondi.
 
+## Dati cancellati e cestino di SharePoint (dal 14/12/2026)
+
+Le righe cancellate via Microsoft Graph finiscono nel cestino del sito con tutto il contenuto
+(verificato sul tenant il 14/12/2026), e Graph non permette di svuotare il cestino di un sito.
+Per questo l'app, prima di cancellare un'iscrizione, svuota le colonne con dati personali
+(`COLONNE_DATI_PERSONALI` in `src/lib/server/elenchi/colonne.ts`): nel cestino resta solo una
+riga con codice, evento, stato e date.
+
+Perché funzioni, l'elenco **Iscrizioni** deve avere la cronologia delle versioni spenta,
+altrimenti le versioni precedenti della riga conservano i dati: Impostazioni elenco →
+Impostazioni controllo versioni → "Crea una versione ogni volta che si modifica un elemento" =
+**No** (impostato il 14/12/2026). Se si ricrea l'elenco, va rimesso a **No**.
+
 ## Rete separata tra Tailscale e app (dal 14/12/2026)
 
 Fino al 14/12/2026 l'app usava la rete del container Tailscale (`network_mode: service:tailscale`)

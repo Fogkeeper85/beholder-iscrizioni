@@ -103,9 +103,10 @@
 	<p>
 		Fino a 30 giorni dopo la fine dell'evento: a quel punto il sito cancella in automatico le
 		iscrizioni e le email inviate per l'evento. Le iscrizioni non confermate scadono dopo 7 giorni e
-		vengono cancellate insieme alle altre. Dopo la cancellazione le righe passano per poco tempo dal
-		cestino di SharePoint, che viene svuotato a mano. Le immagini pubblicate restano online finché
-		il consenso non viene revocato; quelle in archivio vengono cancellate entro un anno.
+		vengono cancellate insieme alle altre. Prima di cancellare un'iscrizione il sito ne svuota tutti
+		i dati personali: nel cestino di SharePoint resta solo una riga vuota con il codice
+		dell'iscrizione. Le immagini pubblicate restano online finché il consenso non viene revocato;
+		quelle in archivio vengono cancellate entro un anno.
 	</p>
 
 	<h3>I tuoi diritti</h3>

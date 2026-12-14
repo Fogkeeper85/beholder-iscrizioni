@@ -67,6 +67,32 @@ export const COLONNE_ISCRIZIONI = [
 	'Note'
 ] as const;
 
+/**
+ * Colonne di "Iscrizioni" con dati personali. Le righe cancellate via Graph finiscono nel
+ * cestino del sito con tutto il contenuto (verificato sul tenant il 14/12/2026), e Graph non
+ * permette di svuotare il cestino: per questo l'app svuota queste colonne prima di cancellare
+ * la riga, e nel cestino resta solo codice, evento, stato e date. Serve anche la cronologia
+ * delle versioni disattivata sull'elenco, altrimenti le versioni precedenti conservano i dati.
+ * Un test controlla che ci siano tutte le colonne del modulo (`campi.ts`).
+ */
+export const COLONNE_DATI_PERSONALI = [
+	'NomePartecipante',
+	'CognomePartecipante',
+	'DataNascita',
+	'Esperienza',
+	'EmailRagazzo',
+	'NomeGenitore',
+	'CognomeGenitore',
+	'EmailGenitore',
+	'CellGenitore',
+	'Cellulare',
+	'FotoVideo',
+	'FineEvento',
+	'Delegato',
+	'NomeConfermante',
+	'Note'
+] as const;
+
 export const COLONNE_TAVOLI = [
 	'Title',
 	'Evento',

@@ -120,7 +120,10 @@ export async function aggiornaRiga(elenco: string, id: string, campi: Campi): Pr
 	);
 }
 
-/** Cancella una riga (finisce nel cestino del sito, § 9). */
+/**
+ * Cancella una riga. Graph la sposta nel cestino del sito con tutto il contenuto: per le
+ * iscrizioni si usa `cancellaIscrizione`, che prima svuota i dati personali.
+ */
 export async function cancellaRiga(elenco: string, id: string): Promise<void> {
 	await graph('DELETE', `${percorsoElementi(await sito(), elenco)}/${encodeURIComponent(id)}`);
 }

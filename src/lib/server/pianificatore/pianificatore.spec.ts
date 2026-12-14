@@ -5,7 +5,7 @@ const PORTA = 4811;
 
 import { avviaFintoGraph, statoIniziale, type FintoGraph } from '../graph/finto-graph';
 import { creaRiga } from '../elenchi/elenchi';
-import { ELENCHI } from '../elenchi/colonne';
+import { COLONNE_DATI_PERSONALI, ELENCHI } from '../elenchi/colonne';
 import { attesaFinoAlGiro, descriviGiro, giroGiornaliero } from './pianificatore';
 
 let finto: FintoGraph;
@@ -154,7 +154,13 @@ describe('giro giornaliero', () => {
 			DataFine: prima(20 * GIORNO - 4 * ORA),
 			ChiusuraIscrizioni: prima(22 * GIORNO)
 		});
-		await inAttesa(vecchio, 'FFFFFFFF', { Stato: 'Confermata' });
+		await inAttesa(vecchio, 'FFFFFFFF', {
+			Stato: 'Confermata',
+			DataNascita: '2016-05-10T12:00:00Z',
+			CellGenitore: '3330000000',
+			NomeConfermante: 'Anna Rossi',
+			Note: 'Allergico alle arachidi'
+		});
 		await inAttesa(vecchio, 'GGGGGGGG', { Stato: 'Scaduta' });
 		await inAttesa(recente, 'HHHHHHHH', { Stato: 'Confermata' });
 		const messaggio = (id: string, categoria: string) => ({
@@ -180,6 +186,13 @@ describe('giro giornaliero', () => {
 			errori: []
 		});
 		expect(righe(ELENCHI.iscrizioni).map((f) => f.Title)).toEqual(['HHHHHHHH']);
+		// Nel cestino del sito restano le due righe, ma senza dati personali
+		const cestinate = finto.stato.cestino.filter((c) => c.elenco === ELENCHI.iscrizioni);
+		expect(cestinate.map((c) => c.fields.Title)).toEqual(['FFFFFFFF', 'GGGGGGGG']);
+		for (const { fields } of cestinate) {
+			for (const colonna of COLONNE_DATI_PERSONALI) expect(fields[colonna] ?? null).toBeNull();
+			expect(JSON.stringify(fields)).not.toMatch(/Leo|Rossi|Anna|anna@|333|arachidi/);
+		}
 		expect(finto.stato.posta.map((p) => p.id)).toEqual(['m3']);
 		expect(
 			finto.stato.elenchi[ELENCHI.eventi].righe.find((r) => r.id === vecchio)?.fields.Stato
