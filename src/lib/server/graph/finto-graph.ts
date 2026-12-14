@@ -56,6 +56,8 @@ export interface StatoFinto {
 	richieste: { metodo: string; percorso: string }[];
 	/** Risposte forzate per le prossime chiamate (stato HTTP), per provare i nuovi tentativi. */
 	errori: number[];
+	/** Righe cancellate, come le conserva il cestino del sito SharePoint (contenuto compreso). */
+	cestino: { elenco: string; fields: Record<string, unknown> }[];
 }
 
 const RICERCHE: Record<string, Record<string, string>> = {
@@ -85,7 +87,8 @@ export function statoIniziale(): StatoFinto {
 		prossimoMessaggio: 1,
 		erroriInvio: [],
 		richieste: [],
-		errori: []
+		errori: [],
+		cestino: []
 	};
 }
 
@@ -336,6 +339,8 @@ async function gestisci(
 			return true;
 		}
 		if (metodo === 'DELETE') {
+			// Come SharePoint: la riga cancellata via Graph finisce nel cestino con tutti i campi
+			stato.cestino.push({ elenco: elenco.nome, fields: structuredClone(riga.fields) });
 			elenco.righe = elenco.righe.filter((r) => r !== riga);
 			rispondi(risposta, 204);
 			return true;

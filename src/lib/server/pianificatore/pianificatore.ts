@@ -17,9 +17,14 @@ import { SOGLIE, indirizzoPubblico, origineApp } from '../configurazione';
 import { cancellaEmailConCategoria, categoriaEvento, inviaEmail } from '../email/invio';
 import { emailLinkConferma, emailScaduta } from '../email/testi';
 import { ELENCHI } from '../elenchi/colonne';
-import { aggiornaRiga, cancellaRiga } from '../elenchi/elenchi';
+import { aggiornaRiga } from '../elenchi/elenchi';
 import { elencoEventi, iscrizioniAperte, type Evento } from '../eventi/eventi';
-import { destinatarioLink, iscrizioniEvento, type Iscrizione } from '../iscrizioni/iscrizioni';
+import {
+	cancellaIscrizione,
+	destinatarioLink,
+	iscrizioniEvento,
+	type Iscrizione
+} from '../iscrizioni/iscrizioni';
 import { linkConferma } from '../iscrizioni/nuova';
 import { inSequenza } from '../iscrizioni/sequenza';
 
@@ -172,7 +177,7 @@ async function archivia(evento: Evento, esito: EsitoGiro): Promise<void> {
 	await inSequenza(`evento-${evento.id}`, async () => {
 		const iscrizioni = await iscrizioniEvento(evento.id);
 		for (const iscrizione of iscrizioni) {
-			await cancellaRiga(ELENCHI.iscrizioni, iscrizione.id);
+			await cancellaIscrizione(iscrizione.id);
 			esito.righeCancellate++;
 		}
 		esito.emailCancellate += await cancellaEmailConCategoria(categoriaEvento(evento.slug));

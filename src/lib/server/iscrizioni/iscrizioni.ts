@@ -5,8 +5,21 @@
 import { FUSO_ORARIO } from '#lib/format.ts';
 import { PERCORSO_IN_SHAREPOINT, type Percorso } from '#lib/modulo/campi.ts';
 import { SOGLIE } from '../configurazione';
-import { ELENCHI, STATI_ISCRIZIONE, type StatoIscrizione } from '../elenchi/colonne';
-import { apici, cancellaRiga, creaRiga, righe, type Campi, type Riga } from '../elenchi/elenchi';
+import {
+	COLONNE_DATI_PERSONALI,
+	ELENCHI,
+	STATI_ISCRIZIONE,
+	type StatoIscrizione
+} from '../elenchi/colonne';
+import {
+	aggiornaRiga,
+	apici,
+	cancellaRiga,
+	creaRiga,
+	righe,
+	type Campi,
+	type Riga
+} from '../elenchi/elenchi';
 
 export interface Iscrizione {
 	id: string;
@@ -201,7 +214,17 @@ export function destinatarioLink(iscrizione: Iscrizione): { email: string; nome:
 		: { email: testo(campi.EmailGenitore), nome: testo(campi.NomeGenitore) };
 }
 
+/**
+ * Cancella una iscrizione senza lasciare dati personali nel cestino del sito: prima svuota le
+ * colonne con dati personali, poi cancella la riga (vedi `COLONNE_DATI_PERSONALI`).
+ */
+export async function cancellaIscrizione(id: string): Promise<void> {
+	const vuote = Object.fromEntries(COLONNE_DATI_PERSONALI.map((colonna) => [colonna, null]));
+	await aggiornaRiga(ELENCHI.iscrizioni, id, vuote);
+	await cancellaRiga(ELENCHI.iscrizioni, id);
+}
+
 /** Toglie una iscrizione appena creata (per esempio se l'email non è partita). */
 export async function annullaCreazione(iscrizione: Iscrizione): Promise<void> {
-	await cancellaRiga(ELENCHI.iscrizioni, iscrizione.id);
+	await cancellaIscrizione(iscrizione.id);
 }

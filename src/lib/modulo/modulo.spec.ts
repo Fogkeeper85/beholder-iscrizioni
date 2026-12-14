@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { CAMPI, CHI_FIGLIO, CHI_ME, campiDi, SEZIONI, sezioniDi, type Percorso } from './campi';
+import { COLONNE_DATI_PERSONALI } from '../server/elenchi/colonne';
+import {
+	CAMPI,
+	CHI_FIGLIO,
+	CHI_ME,
+	campiDi,
+	PASSO_INIZIALE,
+	SEZIONI,
+	sezioniDi,
+	type Percorso
+} from './campi';
 import { dataValida, scegliPercorso, type RegoleEta } from './percorso';
 import { aColonne, leggiValori, validaValori } from './validazione';
 
 describe('definizione dei campi', () => {
+	it('ogni colonna del modulo si svuota prima della cancellazione', () => {
+		const personali: readonly string[] = COLONNE_DATI_PERSONALI;
+		for (const campo of CAMPI) {
+			if (campo.colonna) expect(personali, campo.id).toContain(campo.colonna);
+		}
+		expect(personali).toContain(PASSO_INIZIALE.dataNascita.colonna);
+	});
+
 	it('ogni uso punta a una sezione esistente del suo percorso e momento', () => {
 		for (const campo of CAMPI) {
 			for (const [percorso, uso] of Object.entries(campo.usi)) {
