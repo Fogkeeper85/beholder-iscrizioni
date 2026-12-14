@@ -15,9 +15,9 @@ Internet ──► Tailscale Funnel  https://iscrizioni.mora-deneb.ts.net
                 │
                 ▼
    [container tailscale]  nodo "iscrizioni", tag "tag:beholder"
-                │  stessa rete (network_mode: service:tailscale)
+                │  rete interna del progetto: Serve inoltra ad "app:3000"
                 ▼
-   [container app]  Node.js su 127.0.0.1:3000, nessuna porta aperta sul NAS
+   [container app]  Node.js sulla porta 3000, nessuna porta aperta sul NAS
                 │
                 ├──► Microsoft Graph (elenchi SharePoint, email da info@)
                 └──► Entra ID (accesso degli organizzatori)
@@ -180,6 +180,24 @@ https://iscrizioni.amicidelbeholder.it`, poi "Arresta → Crea". `ORIGIN` resta 
 
 Senza JavaScript la pagina porta solo alla pagina iniziale dell'app, dopo 5 secondi.
 
+## Rete separata tra Tailscale e app (dal 14/12/2026)
+
+Fino al 14/12/2026 l'app usava la rete del container Tailscale (`network_mode: service:tailscale`)
+e ascoltava su `127.0.0.1`. Dopo un'interruzione di corrente il NAS ha ricreato il container
+Tailscale; l'app, rimasta legata a quello vecchio, non ripartiva più ("deve essere associato ad
+almeno una rete") e Funnel rispondeva 502. Ora i due container stanno sulla rete interna del
+progetto e Tailscale Serve inoltra le richieste ad `app:3000`: ognuno riparte per conto suo.
+Nessuna porta è aperta sul NAS; l'app è raggiungibile solo da Tailscale e dal NAS stesso.
+
+Per passare un'installazione esistente (una volta sola, insieme all'aggiornamento di versione):
+
+1. In `config/serve.json` sul NAS: `"Proxy": "http://127.0.0.1:3000"` diventa
+   `"Proxy": "http://app:3000"`.
+2. Nel `docker-compose.yml` sul NAS, servizio `app`: togliere le righe `network_mode:` e
+   `depends_on:` (con `- tailscale`) e scrivere `HOST: 0.0.0.0` al posto di `HOST: 127.0.0.1`.
+3. Container Manager → Progetto → `beholder` → **Arresta**, poi **Crea**.
+4. Prova dal telefono su rete mobile, come dopo ogni aggiornamento.
+
 ## Se qualcosa non va
 
 | Messaggio nel log dell'app                                                          | Cosa fare                                                                                                            |
@@ -192,6 +210,8 @@ Senza JavaScript la pagina porta solo alla pagina iniziale dell'app, dopo 5 seco
 | Accesso: "Il tuo account non ha un ruolo in questa app"                             | Assegnare l'utente a un ruolo nell'applicazione aziendale "Iscrizioni Beholder" (Utenti e gruppi)                    |
 | Accesso: pagina Microsoft "non hai accesso" con un account diverso da quello atteso | Il telefono usa da solo l'account Microsoft già collegato: assegnare il ruolo a quell'account (09/12/2026)           |
 | Date degli eventi sfasate in SharePoint (es. 9 ore indietro), giuste nell'app       | Fuso del sito: Impostazioni internazionali (`/_layouts/15/regionalsetng.aspx`) → `(UTC+01:00) … Roma …` (09/12/2026) |
+| Browser: "502 Bad Gateway" da `…mora-deneb.ts.net`                                  | Tailscale risponde ma l'app no: in Container Manager guardare lo stato e il log del container dell'app               |
+| Container Manager: l'app "deve essere associata ad almeno una rete"                 | Versione con `network_mode` dopo un riavvio del NAS: Arresta → Crea, poi passare alla rete separata (sezione sopra)  |
 
 ## Fonti
 
@@ -207,4 +227,7 @@ Senza JavaScript la pagina porta solo alla pagina iniziale dell'app, dopo 5 seco
   https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site
 - GitHub Pages, verifica del dominio (record TXT `_github-pages-challenge-…`):
   https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages
+- Tailscale Serve si collega all'app con il dialer di sistema (`SystemDial`), quindi un nome
+  Docker come `app:3000` funziona anche in modalità userspace: sorgente di Tailscale 1.104.7,
+  `ipn/ipnlocal/serve.go` (`getTransport`) e `net/tsdial/tsdial.go`.
 - Impianto di riferimento: repository `fogkeeper85/doposcuola`, `docs/INSTALLAZIONE.md`

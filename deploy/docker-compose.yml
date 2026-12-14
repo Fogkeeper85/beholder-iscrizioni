@@ -12,7 +12,12 @@
 
 services:
   # Nodo Tailscale "iscrizioni": pubblica l'app su https://iscrizioni.mora-deneb.ts.net
-  # con Funnel. È l'unico container con una rete propria; l'app usa la sua.
+  # con Funnel. Serve inoltra le richieste ad "app:3000" sulla rete interna del progetto.
+  #
+  # I due container hanno ciascuno la propria rete (non più network_mode: service:tailscale):
+  # dopo l'interruzione di corrente del 14/12/2026 il NAS ha ricreato il container Tailscale e
+  # l'app, rimasta legata a quello vecchio, non ripartiva ("deve essere associato ad almeno
+  # una rete"). Così ognuno riparte per conto suo.
   tailscale:
     # Verificare la versione stabile al momento dell'installazione (F1.6)
     image: tailscale/tailscale:v1.104.7
@@ -35,22 +40,21 @@ services:
   app:
     # Sul NAS si indica la versione precisa "sha-…" del rilascio (vedi docs/INSTALLAZIONE.md)
     image: ghcr.io/fogkeeper85/beholder-iscrizioni:latest
-    # Stessa rete del container Tailscale: l'app ascolta solo su 127.0.0.1 e la raggiunge
-    # soltanto Tailscale Serve. Nessuna porta è aperta sul NAS.
-    network_mode: service:tailscale
-    depends_on:
-      - tailscale
+    # Rete interna del progetto, condivisa solo con il container Tailscale, che la raggiunge
+    # come "app:3000". Nessuna porta è aperta sul NAS: dall'esterno si arriva solo da Funnel.
     env_file: app.env
     environment:
       ORIGIN: https://iscrizioni.mora-deneb.ts.net
       # Indirizzo di facciata nelle email e nei QR (F2.7); finché non esiste, uguale a ORIGIN
       INDIRIZZO_FACCIATA: https://iscrizioni.mora-deneb.ts.net
-      HOST: 127.0.0.1
+      # Tutte le interfacce del container: serve perché Tailscale è in un altro container.
+      HOST: 0.0.0.0
       PORT: '3000'
       TZ: Europe/Rome
       SHAREPOINT_SITO: energiamocremona.sharepoint.com:/sites/TanadelBeholder
       CASELLA_MITTENTE: info@amicidelbeholder.it
-      # Indirizzo IP di chi si collega, impostato da Tailscale Serve (limite dei tentativi)
+      # Indirizzo IP di chi si collega, impostato da Tailscale Serve (limite dei tentativi).
+      # Ci si può fidare perché l'app è raggiungibile solo da Tailscale e dal NAS stesso.
       ADDRESS_HEADER: X-Forwarded-For
       XFF_DEPTH: '1'
     restart: unless-stopped
