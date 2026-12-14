@@ -3,7 +3,7 @@
  * dell'evento (§ 5 delle istruzioni): l'età si calcola alla data di inizio dell'evento, nel fuso
  * Europe/Rome. Se l'iscrizione non è possibile, un messaggio che spiega perché.
  */
-import { etaAllaData } from '#lib/format.ts';
+import { conPreposizione, etaAllaData } from '#lib/format.ts';
 import { CHI_FIGLIO, CHI_ME, type Percorso } from './campi';
 
 /** Le regole d'età di un evento (sottoinsieme di Evento). */
@@ -58,7 +58,7 @@ export function scegliPercorso(
 		return {
 			ok: false,
 			campo: 'dataNascita',
-			messaggio: `Questo evento è per partecipanti dai ${evento.etaMinima} anni in su: il giorno dell'evento ${io ? 'avrai' : 'avrà'} ${eta} anni.`
+			messaggio: `Questo evento è per partecipanti ${conPreposizione('da', evento.etaMinima)} anni in su: il giorno dell'evento ${io ? 'avrai' : 'avrà'} ${eta} anni.`
 		};
 	}
 	if (evento.etaMassima !== null && eta > evento.etaMassima) {

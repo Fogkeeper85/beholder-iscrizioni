@@ -21,6 +21,8 @@ test('un genitore iscrive il figlio (percorso A) e riceve l’email con il link'
 	request
 }) => {
 	await creaRigaFinta(request, 'Eventi', eventoAperto('prova-a', { Note: 'NOTA-RISERVATA' }));
+	await page.goto('/e/prova-a');
+	await expect(page.getByText('dagli 8 anni, aperto anche agli adulti')).toBeVisible();
 	await passo1(page, 'prova-a', 'figlio', nascitaPerEta(10));
 
 	await expect(page.getByText('Stai iscrivendo tuo figlio o tua figlia')).toBeVisible();
@@ -162,7 +164,7 @@ test('il passo 1 ferma chi non può iscriversi, con il motivo', async ({ page, r
 
 	await passo1(page, 'solo-ragazzi', 'figlio', nascitaPerEta(6));
 	await expect(page.getByRole('alert')).toContainText(
-		"Questo evento è per partecipanti dai 8 anni in su: il giorno dell'evento avrà 6 anni."
+		"Questo evento è per partecipanti dagli 8 anni in su: il giorno dell'evento avrà 6 anni."
 	);
 
 	await passo1(page, 'solo-ragazzi', 'me', nascitaPerEta(12));
@@ -198,4 +200,5 @@ test('la pagina iniziale porta dritti all’unico evento aperto', async ({ page,
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Evento unico' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Evento secondo' })).toBeVisible();
+	await expect(page.getByText('Per partecipanti dagli 8 anni').first()).toBeVisible();
 });

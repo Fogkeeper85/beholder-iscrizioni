@@ -81,3 +81,25 @@ export function etaAllaData(nascita: string, giorno: Date): number {
 	if (parti.month < mese || (parti.month === mese && parti.day < giornoNascita)) eta -= 1;
 	return eta;
 }
+
+/**
+ * Preposizione articolata davanti a un numero di anni, che segue il suono del numero:
+ * "dai 10", "dagli 8", "dagli 11", "ai 17", "ai 18". Iniziano per vocale solo 8, 11 e 80-89
+ * (otto, undici, ottanta…).
+ */
+export function conPreposizione(base: 'da' | 'a', numero: number): string {
+	const vocale = numero === 8 || numero === 11 || (numero >= 80 && numero < 90);
+	const preposizione = base === 'da' ? (vocale ? 'dagli' : 'dai') : vocale ? 'agli' : 'ai';
+	return `${preposizione} ${numero}`;
+}
+
+/** Fascia d'età di un evento: "dagli 8 anni" oppure "dai 10 ai 14 anni". */
+export function fasciaEta(minima: number, massima: number | null): string {
+	if (massima === null) return `${conPreposizione('da', minima)} anni`;
+	return `${conPreposizione('da', minima)} ${conPreposizione('a', massima)} anni`;
+}
+
+/** Unisce le parti non vuote con il punto in mezzo: "sabato 10 gennaio · Sede". */
+export function conPunto(...parti: (string | null | undefined)[]): string {
+	return parti.filter((parte) => parte).join(' · ');
+}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { formatIntervallo } from '#lib/format.ts';
+	import { conPunto, fasciaEta, formatIntervallo } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -28,14 +28,13 @@
 				</a>
 				<span class="stato stato-{evento.stato.toLowerCase()}">{evento.stato}</span>
 				<p class="tenue">
-					{formatIntervallo(evento.dataInizio, evento.dataFine)}{#if evento.luogo}
-						· {evento.luogo}{/if}
+					{conPunto(formatIntervallo(evento.dataInizio, evento.dataFine), evento.luogo)}
 				</p>
 				<p class="tenue">
-					{evento.postiMax} posti · dai {evento.etaMinima} anni{#if evento.etaMassima !== null}
-						ai {evento.etaMassima}{/if}{evento.adultiAmmessi
-						? ', adulti ammessi'
-						: ', solo minorenni'}
+					{evento.postiMax} posti · {fasciaEta(
+						evento.etaMinima,
+						evento.etaMassima
+					)}{evento.adultiAmmessi ? ', adulti ammessi' : ', solo minorenni'}
 				</p>
 			</li>
 		{/each}

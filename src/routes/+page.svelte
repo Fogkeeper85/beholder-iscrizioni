@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { formatDataOra, formatIntervallo } from '#lib/format.ts';
+	import { conPunto, fasciaEta, formatDataOra, formatIntervallo } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -26,13 +26,13 @@
 			<li class="foglio">
 				<h2>{evento.nome}</h2>
 				<p>
-					{formatIntervallo(evento.dataInizio, evento.dataFine)}{#if evento.luogo}
-						· {evento.luogo}{/if}
+					{conPunto(formatIntervallo(evento.dataInizio, evento.dataFine), evento.luogo)}
 				</p>
 				{#if evento.descrizione}<p>{evento.descrizione}</p>{/if}
 				<p class="tenue">
-					Dai {evento.etaMinima} anni{#if evento.etaMassima !== null}
-						ai {evento.etaMassima}{/if}{evento.adultiAmmessi ? ', aperto anche agli adulti' : ''} ·
+					Per partecipanti {fasciaEta(evento.etaMinima, evento.etaMassima)}{evento.adultiAmmessi
+						? ', aperto anche agli adulti'
+						: ''} ·
 					{evento.postiMax} posti · iscrizioni fino al {formatDataOra(evento.chiusuraIscrizioni)}
 				</p>
 				<a class="pulsante" href={resolve('/e/[slug]', { slug: evento.slug })}>Iscriviti</a>
