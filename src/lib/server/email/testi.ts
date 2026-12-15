@@ -46,6 +46,22 @@ interface Parti {
 
 const paragrafo = (testo: string) => `<p style="margin:0 0 16px">${testo}</p>`;
 
+/*
+ * Colori della locanda (vedi docs/GRAFICA.md): testata scura come la parete con il nome in oro,
+ * corpo color pergamena con inchiostro scuro, link in rosso bruno. Contrasti misurati: testo
+ * 15:1, link 8,5:1, firma 7,9:1, nome sulla testata 12:1. Niente immagini: molti programmi di
+ * posta le bloccano. Lo sfondo sta su un riquadro e non solo sul body, che Gmail ignora.
+ */
+const COLORI = {
+	parete: '#2a180d',
+	oro: '#f6d79a',
+	pergamena: '#fbf3e0',
+	bordo: '#8a6a48',
+	inchiostro: '#2b1a0e',
+	link: '#7a2e18',
+	firma: '#5e4630'
+};
+
 /** Impaginazione comune: paragrafi, al massimo un link scritto per intero, firma. */
 function impagina({ prima, link, dopo = [] }: Parti): string {
 	const corpo = prima.map(paragrafo);
@@ -53,17 +69,20 @@ function impagina({ prima, link, dopo = [] }: Parti): string {
 		const indirizzo = esc(link.indirizzo);
 		corpo.push(
 			`<p style="margin:0 0 8px">${link.invito}</p>`,
-			`<p style="margin:0 0 24px;font-size:18px;font-weight:bold;word-break:break-all"><a href="${indirizzo}" style="color:#5a2d82">${indirizzo}</a></p>`
+			`<p style="margin:0 0 24px;font-size:18px;font-weight:bold;word-break:break-all"><a href="${indirizzo}" style="color:${COLORI.link}">${indirizzo}</a></p>`
 		);
 	}
 	corpo.push(...dopo.map(paragrafo));
 	return [
 		'<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"></head>',
-		'<body style="margin:0;padding:24px;background:#f6f1e7;color:#27222b;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">',
-		'<div style="max-width:560px;margin:0 auto;background:#fffdf8;border:1px solid #cfc4b6;border-radius:8px;padding:24px">',
+		`<body style="margin:0;padding:0;background:${COLORI.parete}">`,
+		`<div style="background:${COLORI.parete};padding:24px 12px;color:${COLORI.inchiostro};font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">`,
+		`<div style="max-width:560px;margin:0 auto;background:${COLORI.pergamena};border:2px solid ${COLORI.bordo};border-radius:8px;overflow:hidden">`,
+		`<p style="margin:0;padding:14px 24px;background:${COLORI.parete};border-bottom:2px solid ${COLORI.bordo};color:${COLORI.oro};font-family:Georgia,'Times New Roman',serif;font-size:20px;letter-spacing:1px">Amici del Beholder</p>`,
+		'<div style="padding:24px">',
 		...corpo,
-		`<p style="margin:24px 0 0;color:#645c6b;font-size:14px">${esc(FIRMA)}</p>`,
-		'</div></body></html>'
+		`<p style="margin:24px 0 0;color:${COLORI.firma};font-size:14px">${esc(FIRMA)}</p>`,
+		'</div></div></div></body></html>'
 	].join('\n');
 }
 
