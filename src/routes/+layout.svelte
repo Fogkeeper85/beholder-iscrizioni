@@ -38,30 +38,50 @@
 		</span>
 	</a>
 
+	<!-- Le voci del menu: targhe di legno in fila, centrate sotto l'insegna -->
 	{#if data.organizzatore}
-		<nav aria-label="Menu degli organizzatori">
-			<a
-				href={resolve('/organizzatori')}
-				aria-current={attuale('/organizzatori') ? 'page' : undefined}
-			>
-				Eventi
-			</a>
-			{#if data.organizzatore.ruolo === 'Amministratore'}
-				<a
-					href={resolve('/amministrazione/stato')}
-					aria-current={attuale('/amministrazione') ? 'page' : undefined}
-				>
-					Stato
-				</a>
-			{/if}
-			<span class="chi" title={data.organizzatore.email}>{data.organizzatore.nome}</span>
-			<form method="POST" action={resolve('/esci')}>
-				<button type="submit" class="secondario esci">Esci</button>
-			</form>
+		<nav class="menu" aria-label="Menu degli organizzatori">
+			<ul class="targhe">
+				<li>
+					<a
+						class="pulsante targa"
+						href={resolve('/organizzatori')}
+						aria-current={attuale('/organizzatori') ? 'page' : undefined}
+					>
+						Eventi
+					</a>
+				</li>
+				{#if data.organizzatore.ruolo === 'Amministratore'}
+					<li>
+						<a
+							class="pulsante targa"
+							href={resolve('/amministrazione/stato')}
+							aria-current={attuale('/amministrazione') ? 'page' : undefined}
+						>
+							Stato
+						</a>
+					</li>
+				{/if}
+				<li>
+					<form method="POST" action={resolve('/esci')}>
+						<button type="submit" class="targa">Esci</button>
+					</form>
+				</li>
+			</ul>
+			<p class="chi">
+				Hai fatto l'accesso come
+				<strong title={data.organizzatore.email}>{data.organizzatore.nome}</strong>.
+			</p>
 		</nav>
 	{:else}
-		<nav aria-label="Accesso">
-			<a class="accesso" href={resolve('/accesso')}>Organizzatori</a>
+		<nav class="menu" aria-label="Accesso">
+			<a
+				class="pulsante targa"
+				href={resolve('/accesso')}
+				aria-current={attuale('/accesso') ? 'page' : undefined}
+			>
+				Organizzatori
+			</a>
 		</nav>
 	{/if}
 </header>
@@ -87,15 +107,17 @@
 	/*
 	 * L'insegna: immagine 1100×787 con la staffa a sinistra; sulla tavola stanno logo e nome.
 	 * Le misure interne sono in cqw (centesimi della larghezza dell'insegna), così logo e
-	 * scritta crescono con l'insegna. Sul telefono la staffa tocca il bordo dello schermo,
-	 * sul PC il montante di sinistra della parete.
+	 * scritta crescono con l'insegna. La tavola sta sullo stesso asse di menu, titolo e
+	 * pergamene, cioè al centro del pannello centrale della parete.
 	 */
 	.insegna {
 		position: relative;
 		display: block;
 		container-type: inline-size;
 		width: min(calc(100vw - 2.5rem), 700px);
-		margin: 0.375rem 0 0 -1rem;
+		margin: 0.375rem auto 0;
+		/* la tavola è un filo a destra del centro dell'immagine (50,36%): la si riporta in asse */
+		translate: -0.36% 0;
 		color: #f3e2bd;
 		text-decoration: none;
 	}
@@ -156,42 +178,56 @@
 		text-shadow: 0 1px 0 #1a0d05;
 	}
 
-	nav {
+	/* Menu: una fila di targhe tutte uguali, centrata sotto l'insegna e sopra il titolo */
+	.menu {
+		display: grid;
+		justify-items: center;
+		gap: 0.5rem;
+		margin: 0.75rem 0 1.25rem;
+	}
+
+	.targhe {
+		list-style: none;
+		margin: 0;
+		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 0.5rem 1rem;
-		margin: 0.25rem 0 0;
-		text-shadow: 0 1px 0 #1c1009;
+		justify-content: center;
+		gap: 0.625rem;
 	}
 
-	nav a {
-		font-weight: 600;
-		text-decoration: none;
+	.targhe form {
+		margin: 0;
 	}
 
-	nav a[aria-current='page'] {
+	.targa {
+		min-width: 6.5rem;
+		min-height: 2.75rem;
+		padding: 0.375rem 1.125rem;
+		font-size: 0.9375rem;
+	}
+
+	/* La pagina in cui si è: bordo dorato e sottolineatura (non solo il colore) */
+	.targa[aria-current='page'] {
+		border-color: #e9b85a;
+		color: #fff1cf;
 		text-decoration: underline;
 		text-decoration-thickness: 2px;
+		text-underline-offset: 0.2em;
 	}
 
 	.chi {
-		font-weight: 600;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		max-width: 10rem;
+		margin: 0;
+		max-width: 100%;
+		font-size: 0.875rem;
+		text-align: center;
+		color: var(--testo-tenue);
+		text-shadow: 0 1px 0 #1c1009;
+		overflow-wrap: anywhere;
 	}
 
-	.esci {
-		min-height: 2.25rem;
-		padding: 0.25rem 0.875rem;
-	}
-
-	.accesso {
-		font-size: 0.9375rem;
-		text-decoration: underline;
+	.chi strong {
+		color: var(--testo);
 	}
 
 	main {
@@ -209,12 +245,7 @@
 	@media (min-width: 48rem) {
 		.insegna {
 			width: 700px;
-			margin-left: -22px;
 			margin-top: 0.75rem;
-		}
-
-		nav {
-			margin-top: -0.25rem;
 		}
 	}
 </style>
