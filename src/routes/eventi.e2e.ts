@@ -24,6 +24,17 @@ test('un organizzatore crea un evento, lo apre e le famiglie lo vedono', async (
 	await expect(page.getByText('Stato: Bozza')).toBeVisible();
 	await expect(page.getByText('/e/duemiglia-di-ruolo-2027')).toBeVisible();
 
+	// QR per il volantino: immagine nella pagina e file da scaricare
+	await expect(page.getByAltText('QR code del link di iscrizione a questo evento')).toBeVisible();
+	const pagina = page.url();
+	const png = await page.request.get(`${pagina}/qr.png`);
+	expect(png.status()).toBe(200);
+	expect(png.headers()['content-type']).toBe('image/png');
+	expect(png.headers()['content-disposition']).toContain('qr-duemiglia-di-ruolo-2027.png');
+	const svg = await page.request.get(`${pagina}/qr.svg`);
+	expect(svg.headers()['content-type']).toContain('image/svg+xml');
+	expect(await svg.text()).toContain('<svg');
+
 	// In bozza non è pubblico
 	const risposta = await page.request.get('/e/duemiglia-di-ruolo-2027');
 	expect(risposta.status()).toBe(404);
@@ -100,4 +111,10 @@ test('uno slug già usato viene rifiutato e solo l’amministratore archivia', a
 	await expect(page.getByRole('link', { name: 'Duemiglia di Ruolo 2027' })).toHaveCount(0);
 	await page.getByRole('link', { name: 'Mostra anche gli eventi archiviati' }).click();
 	await expect(page.getByRole('link', { name: 'Duemiglia di Ruolo 2027' })).toBeVisible();
+});
+
+test('il QR code è riservato agli organizzatori', async ({ request }) => {
+	const risposta = await request.get('/organizzatori/eventi/1/qr.png', { maxRedirects: 0 });
+	expect(risposta.status()).toBe(303);
+	expect(risposta.headers()['location']).toContain('/accesso');
 });

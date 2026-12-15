@@ -1,13 +1,18 @@
 import { conElenchi } from '#lib/server/errori.ts';
 import { cambiaStato, evento, PASSAGGI } from '#lib/server/eventi/eventi.ts';
 import { STATI_EVENTO, type StatoEvento } from '#lib/server/elenchi/colonne.ts';
+import { linkEvento } from '#lib/server/qr.ts';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, url }) => {
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
 	if (!trovato) error(404, 'Evento non trovato.');
-	return { evento: trovato, passaggi: PASSAGGI[trovato.stato] };
+	return {
+		evento: trovato,
+		passaggi: PASSAGGI[trovato.stato],
+		link: linkEvento(trovato.slug, url.origin)
+	};
 };
 
 /** Lo stato richiesto dal modulo, se è uno di quelli ammessi. */
