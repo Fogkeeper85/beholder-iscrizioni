@@ -8,18 +8,29 @@
 	"start_url": "/organizzatori",
 	"scope": "/",
 	"display": "standalone",
-	"background_color": "#f6f1e7",
-	"theme_color": "#5a2d82",
-	"categories": ["entertainment"],
+	"background_color": "#2a180d",
+	"theme_color": "#2a180d",
+	"categories": [
+		"entertainment"
+	],
 	"icons": [
-		{ "src": "/icone/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-		{ "src": "/icone/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{
+			"src": "/icone/icona-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icone/icona-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "any"
+		},
 		{
 			"src": "/icone/icona-512.png",
 			"sizes": "512x512",
 			"type": "image/png",
 			"purpose": "maskable"
-		},
-		{ "src": "/icone/icona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+		}
 	]
 }

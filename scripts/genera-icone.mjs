@@ -1,17 +1,21 @@
 /**
- * Genera le icone PNG dell'app a partire da static/icone/icona.svg, usando Chromium di Playwright.
- * Da eseguire solo quando cambia il disegno:  node scripts/genera-icone.mjs
+ * Genera le icone PNG dell'app: il logo (src/lib/assets/tema/logo.webp, il Beholder nel bollino
+ * con il bordo oro) su fondo di legno scuro con la luce calda della locanda, usando Chromium di
+ * Playwright. Da eseguire solo quando cambia il logo:  node scripts/genera-icone.mjs
  * (con PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH se Chromium è già installato altrove).
  *
- * Il disegno riempie tutto il quadrato e l'occhio sta entro il cerchio centrale
- * di raggio 40%: la stessa immagine vale quindi anche come icona "maskable".
+ * Il logo occupa il 76% del lato ed è centrato: sta dentro il cerchio centrale di raggio 40%,
+ * quindi la stessa immagine vale anche come icona "maskable".
  */
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const cartella = join(import.meta.dirname, '..', 'static', 'icone');
-const svg = readFileSync(join(cartella, 'icona.svg'), 'utf8');
+const radice = join(import.meta.dirname, '..');
+const cartella = join(radice, 'static', 'icone');
+const logo = readFileSync(join(radice, 'src', 'lib', 'assets', 'tema', 'logo.webp')).toString(
+	'base64'
+);
 
 const icone = [
 	{ file: 'icona-192.png', lato: 192 },
@@ -27,8 +31,14 @@ const pagina = await browser.newPage({ deviceScaleFactor: 1 });
 for (const { file, lato } of icone) {
 	await pagina.setViewportSize({ width: lato, height: lato });
 	await pagina.setContent(
-		`<!doctype html><style>html,body{margin:0}svg{display:block;width:${lato}px;height:${lato}px}</style>${svg}`
+		`<!doctype html><style>
+			html,body{margin:0}
+			div{width:${lato}px;height:${lato}px;display:grid;place-items:center;
+				background:radial-gradient(circle at 50% 40%,#6b4426,#2a180d 72%)}
+			img{width:76%;height:76%}
+		</style><div><img src="data:image/webp;base64,${logo}" alt=""></div>`
 	);
+	await pagina.waitForFunction(() => document.querySelector('img')?.complete);
 	await pagina.screenshot({ path: join(cartella, file) });
 	console.log(`Creata ${file} (${lato}×${lato})`);
 }
