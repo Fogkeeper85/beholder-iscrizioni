@@ -40,7 +40,7 @@
 		{/if}
 	</h1>
 
-	<div class="foglio">
+	<div class="foglio avviso">
 		<p>
 			<strong>{data.evento.nome}</strong> ·
 			{conPunto(formatIntervallo(data.evento.dataInizio, data.evento.dataFine), data.evento.luogo)}
@@ -71,7 +71,7 @@
 				il posto passa a chi è in lista d'attesa.
 			</p>
 		{:else if data.stato === "Lista d'attesa"}
-			<div class="messaggio errore">
+			<div class="messaggio">
 				<p><strong>I posti sono già tutti presi: {chiMinuscolo} è in lista d'attesa.</strong></p>
 			</div>
 			<p>

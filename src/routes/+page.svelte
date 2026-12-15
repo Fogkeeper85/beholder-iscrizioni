@@ -23,7 +23,7 @@
 {:else}
 	<ul class="eventi">
 		{#each data.eventi as evento (evento.id)}
-			<li class="foglio">
+			<li class="foglio avviso">
 				<h2>{evento.nome}</h2>
 				<p>
 					{conPunto(formatIntervallo(evento.dataInizio, evento.dataFine), evento.luogo)}
@@ -47,10 +47,15 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 1rem;
+		gap: 2rem;
 	}
 
 	.eventi .foglio + .foglio {
 		margin-top: 0;
+	}
+
+	/* gli avvisi appesi non sono tutti dritti allo stesso modo */
+	.eventi > li:nth-child(even) {
+		transform: rotate(0.8deg);
 	}
 </style>

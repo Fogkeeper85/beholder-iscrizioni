@@ -47,7 +47,7 @@
 
 <h1>{evento.nome}</h1>
 
-<div class="foglio">
+<div class="foglio avviso">
 	<p><strong>Quando:</strong> {formatIntervallo(evento.dataInizio, evento.dataFine)}</p>
 	{#if evento.luogo}<p><strong>Dove:</strong> {evento.luogo}</p>{/if}
 	{#if evento.descrizione}<p class="descrizione">{evento.descrizione}</p>{/if}
@@ -73,7 +73,7 @@
 		<h2>Iscrizione</h2>
 
 		{#if data.esauriti}
-			<div class="messaggio errore">
+			<div class="messaggio">
 				<p>
 					I posti sono esauriti: chi si iscrive ora va in lista d'attesa e riceve un'email se si
 					libera un posto.
