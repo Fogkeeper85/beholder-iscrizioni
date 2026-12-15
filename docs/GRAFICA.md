@@ -22,6 +22,11 @@ Versione "4c · Locanda dipinta", scelta da Manuel il 15/12/2026 sulla tela di p
 - **`.messaggio`**: lavagnetta con la scritta in gesso; `.errore` e `.ok` aggiungono una riga di
   gesso rosso o verde.
 - **Pulsanti** e `a.pulsante`: assi di legno.
+- **Email** (`src/lib/server/email/testi.ts`): stessi colori senza immagini, che molti programmi
+  di posta bloccano: testata scura con il nome del gruppo in oro, corpo color pergamena,
+  inchiostro scuro e link rosso bruno.
+- **QR code** di ogni evento (`src/lib/server/qr.ts`): nero su bianco, con il margine bianco,
+  così si legge anche stampato piccolo; nella pagina dell'evento sta in una cornice bianca.
 - Caratteri: Almendra SC (titoli, insegna) e Atkinson Hyperlegible Next (tutto il resto), entrambi
   serviti dall'app (la CSP ammette solo caratteri `'self'`).
 - I colori cambiano per contesto: le variabili (`--testo`, `--inchiostro`, …) sono ridefinite

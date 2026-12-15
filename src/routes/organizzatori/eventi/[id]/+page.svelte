@@ -43,9 +43,11 @@
 		<strong>Iscrizioni:</strong> dal {formatDataOra(data.evento.aperturaIscrizioni)} al
 		{formatDataOra(data.evento.chiusuraIscrizioni)}
 	</p>
-	<p>
+	<p class="link">
 		<strong>Link di iscrizione:</strong>
-		<code>/e/{data.evento.slug}</code>
+		<!-- Indirizzo completo da diffondere (la facciata, F2.7): non è una pagina interna. -->
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+		<a href={data.link} data-sveltekit-reload>{data.link}</a>
 	</p>
 	{#if data.evento.descrizione}
 		<p><strong>Descrizione:</strong> {data.evento.descrizione}</p>
@@ -70,6 +72,37 @@
 	</p>
 </div>
 
+<div class="foglio qr">
+	<h2>QR code per il volantino</h2>
+	<img
+		src={resolve('/organizzatori/eventi/[id]/qr.svg', { id: data.evento.id })}
+		alt="QR code del link di iscrizione a questo evento"
+		width="200"
+		height="200"
+	/>
+	<p>
+		Porta dritto al modulo di questo evento. Le iscrizioni funzionano solo quando l'evento è in
+		stato "Aperto". Se cambi l'indirizzo della pagina, scarica di nuovo il QR.
+	</p>
+	<p class="azioni">
+		<a
+			class="pulsante"
+			href={resolve('/organizzatori/eventi/[id]/qr.png', { id: data.evento.id })}
+			download="qr-{data.evento.slug}.png"
+		>
+			Scarica il QR (PNG)
+		</a>
+		<a
+			class="pulsante"
+			href={resolve('/organizzatori/eventi/[id]/qr.svg', { id: data.evento.id })}
+			download="qr-{data.evento.slug}.svg"
+		>
+			Scarica il QR (SVG)
+		</a>
+	</p>
+	<p class="tenue">Il PNG va bene per stampare e inviare; l'SVG resta nitido a ogni dimensione.</p>
+</div>
+
 {#if data.passaggi.length > 0}
 	<div class="foglio">
 		<h2>Cambia stato</h2>
@@ -91,6 +124,20 @@
 {/if}
 
 <style>
+	.link a {
+		overflow-wrap: anywhere;
+	}
+
+	.qr img {
+		display: block;
+		width: 12.5rem;
+		height: auto;
+		margin: 0 0 1rem;
+		border: 2px solid var(--bordo);
+		border-radius: 0.25rem;
+		background: #fff;
+	}
+
 	.azioni {
 		display: flex;
 		flex-wrap: wrap;

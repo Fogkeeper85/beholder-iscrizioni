@@ -1,5 +1,12 @@
-import { expect, test } from '@playwright/test';
-import { azzeraFinto, creaRigaFinta, entraCome, eventoAperto, statoFinto } from '../test/e2e';
+import {
+	azzeraFinto,
+	creaRigaFinta,
+	entraCome,
+	eventoAperto,
+	expect,
+	statoFinto,
+	test
+} from '../test/e2e';
 
 /** Pianificatore (F2.5): l'amministratore lo esegue dalla pagina di stato, come nel collaudo. */
 

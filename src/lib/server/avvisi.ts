@@ -43,7 +43,7 @@ async function manda(tipo: TipoAvviso, righe: string[], inPiu: number): Promise<
 		await inviaEmail({
 			a: [CASELLA_MITTENTE],
 			oggetto: `[App iscrizioni] Avviso: ${TITOLI[tipo]}`,
-			html: `<!DOCTYPE html><html lang="it"><body style="font-family:Arial,Helvetica,sans-serif"><p>L'app delle iscrizioni segnala:</p><ul>${elenco}</ul>${altre}<p style="color:#645c6b">Per i dettagli: pagina Stato dell'app e log del container sul NAS.</p></body></html>`,
+			html: `<!DOCTYPE html><html lang="it"><body style="font-family:Arial,Helvetica,sans-serif"><p>L'app delle iscrizioni segnala:</p><ul>${elenco}</ul>${altre}<p style="color:#5e4630">Per i dettagli: pagina Stato dell'app e log del container sul NAS.</p></body></html>`,
 			categoria: 'Beholder: avvisi'
 		});
 	} catch (errore) {

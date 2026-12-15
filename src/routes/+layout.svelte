@@ -4,11 +4,18 @@
 	import insegna from '#lib/assets/tema/insegna.webp';
 	import insegnaPc from '#lib/assets/tema/insegna-pc.webp';
 	import logo from '#lib/assets/tema/logo.webp';
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
+
+	// Segnale per i test end-to-end: la pagina è idratata e i moduli rispondono. Prima di questo
+	// momento un campo riempito può essere rimesso al valore del server dall'idratazione.
+	onMount(() => {
+		document.documentElement.dataset.pronto = '';
+	});
 
 	/** Voce evidenziata: la pagina stessa o una sua sottopagina. */
 	function attuale(percorso: string): boolean {
