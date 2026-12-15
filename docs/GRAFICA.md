@@ -10,6 +10,12 @@ Versione "4c · Locanda dipinta", scelta da Manuel il 15/12/2026 sulla tela di p
   colonna dei contenuti (720 px) sta tra due montanti.
 - **Insegna** appesa con le catene (`+layout.svelte`): sulla tavola il logo e il nome, con misure
   in `cqw`, così crescono con l'insegna. È anche il link alla pagina iniziale.
+- **Un solo asse**: tavola dell'insegna, menu, titolo della pagina (`h1`), link `.indietro` e
+  pergamene stanno tutti al centro della colonna dei contenuti, cioè del pannello centrale.
+- **Menu** sotto l'insegna e sopra il titolo: una fila centrata di targhe di legno tutte uguali
+  (`.targa`); la pagina in cui si è ha il bordo dorato e la sottolineatura. Per gli organizzatori,
+  sotto le targhe, la riga "Hai fatto l'accesso come …"; per il pubblico la sola targa
+  "Organizzatori".
 - **`.foglio`**: pergamena lunga, per moduli e testi.
 - **`.avviso`** (da usare insieme a `.foglio`): pergamena bruciata appesa con due puntine, per le
   informazioni di un evento (home, pagina dell'evento, conferma).

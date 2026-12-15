@@ -50,13 +50,13 @@
 </p>
 
 <style>
+	/* Titolo centrato e, sotto, il pulsante per creare un evento */
 	.intestazione {
 		display: flex;
+		flex-direction: column;
 		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		flex-wrap: wrap;
-		margin-bottom: 0.75rem;
+		gap: 0.75rem;
+		margin-bottom: 1.25rem;
 	}
 
 	.intestazione h1 {

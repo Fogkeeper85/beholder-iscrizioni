@@ -134,6 +134,9 @@ h1 {
 	font-family: var(--titoli);
 	font-weight: 400;
 	font-size: 2rem;
+	/* Il titolo della pagina sta in asse con l'insegna e le pergamene */
+	text-align: center;
+	text-wrap: balance;
 	color: #f6e7c8;
 	text-shadow:
 		0 2px 0 #1c1009,
@@ -474,8 +477,10 @@ button:disabled {
 	gap: 1rem;
 }
 
+/* Link per tornare indietro, sopra il titolo e sullo stesso asse */
 .indietro {
 	margin: 0 0 0.5rem;
+	text-align: center;
 }
 
 /* Schermi larghi: la parete a pannelli con i montanti, immagini più grandi e nitide */
