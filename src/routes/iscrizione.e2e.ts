@@ -1,5 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
-import { azzeraFinto, creaRigaFinta, eventoAperto, nascitaPerEta, statoFinto } from '../test/e2e';
+import type { Page } from '@playwright/test';
+import {
+	azzeraFinto,
+	creaRigaFinta,
+	eventoAperto,
+	expect,
+	nascitaPerEta,
+	statoFinto,
+	test
+} from '../test/e2e';
 
 /** Iscrizione pubblica (F2.2-F2.3): passo 1, percorsi A, B, D, stop, doppioni, posti esauriti. */
 
@@ -75,8 +83,10 @@ test('un genitore iscrive il figlio (percorso A) e riceve l’email con il link'
 
 	// La stessa persona una seconda volta: niente doppione
 	await passo1(page, 'prova-a', 'figlio', nascitaPerEta(10));
-	const dataNascita = await page.locator('input[name="dataNascita"]').inputValue();
-	expect(dataNascita).toBe(nascitaPerEta(10));
+	// Si legge il campo solo a passo 2 comparso: subito dopo l'invio il modulo del passo 1 è
+	// già svuotato da enhance e non ancora sostituito
+	await expect(page.getByText('Stai iscrivendo tuo figlio o tua figlia')).toBeVisible();
+	await expect(page.locator('input[name="dataNascita"]')).toHaveValue(nascitaPerEta(10));
 	await page.getByLabel('Nome del partecipante', { exact: true }).fill('leo');
 	await page.getByLabel('Cognome del partecipante', { exact: true }).fill('ROSSI');
 	await page.getByRole('radio', { name: 'Mai' }).check();

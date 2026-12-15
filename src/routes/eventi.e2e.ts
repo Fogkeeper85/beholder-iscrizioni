@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { entraCome } from '../test/e2e';
+import { clicConCaricamento, entraCome, expect, test } from '../test/e2e';
 
 /** Eventi (F1.4): creazione, modifica, cambio di stato e pagina pubblica, con il finto Graph. */
 
@@ -17,7 +16,7 @@ test('un organizzatore crea un evento, lo apre e le famiglie lo vedono', async (
 	await page.getByLabel('Età minima').fill('8');
 	await page.getByLabel('Apertura delle iscrizioni').fill('2020-01-01T09:00');
 	await page.getByLabel('Chiusura delle iscrizioni').fill('2099-03-04T14:30');
-	await page.getByRole('button', { name: "Crea l'evento" }).click();
+	await clicConCaricamento(page, page.getByRole('button', { name: "Crea l'evento" }));
 
 	await expect(page).toHaveURL(/\/organizzatori\/eventi\/\d+$/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Duemiglia di Ruolo 2027');
@@ -61,21 +60,21 @@ test('il modulo segnala gli errori e la modifica salva', async ({ page }) => {
 	await page.getByLabel('Fine').fill('2099-05-01T09:00');
 	await page.getByLabel('Apertura delle iscrizioni').fill('2099-04-01T09:00');
 	await page.getByLabel('Chiusura delle iscrizioni').fill('2099-04-02T09:00');
-	await page.getByRole('button', { name: "Crea l'evento" }).click();
+	await clicConCaricamento(page, page.getByRole('button', { name: "Crea l'evento" }));
 	await expect(page.getByRole('alert')).toContainText('Controlla i campi segnati in rosso.');
 	await expect(page.getByText("La fine deve venire dopo l'inizio.")).toBeVisible();
 	// I valori scritti restano nel modulo
 	await expect(page.getByLabel("Nome dell'evento")).toHaveValue('Evento sbagliato');
 
 	await page.getByLabel('Fine').fill('2099-05-01T13:00');
-	await page.getByRole('button', { name: "Crea l'evento" }).click();
+	await clicConCaricamento(page, page.getByRole('button', { name: "Crea l'evento" }));
 	await expect(page).toHaveURL(/\/organizzatori\/eventi\/\d+$/);
 
 	await page.getByRole('link', { name: 'Modifica' }).click();
 	await expect(page.getByLabel("Nome dell'evento")).toHaveValue('Evento sbagliato');
 	await page.getByLabel("Nome dell'evento").fill('Evento corretto');
 	await page.getByLabel('Posti').fill('20');
-	await page.getByRole('button', { name: 'Salva le modifiche' }).click();
+	await clicConCaricamento(page, page.getByRole('button', { name: 'Salva le modifiche' }));
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Evento corretto');
 	await expect(page.getByText('Posti: 20')).toBeVisible();
 });
@@ -89,7 +88,7 @@ test('uno slug già usato viene rifiutato e solo l’amministratore archivia', a
 	await page.getByLabel('Fine').fill('2099-06-01T13:00');
 	await page.getByLabel('Apertura delle iscrizioni').fill('2099-05-01T09:00');
 	await page.getByLabel('Chiusura delle iscrizioni').fill('2099-05-30T09:00');
-	await page.getByRole('button', { name: "Crea l'evento" }).click();
+	await clicConCaricamento(page, page.getByRole('button', { name: "Crea l'evento" }));
 	await expect(page.getByText('Questo indirizzo è già usato da un altro evento.')).toBeVisible();
 
 	// Chiude il primo evento, lo conclude e prova ad archiviarlo da organizzatore

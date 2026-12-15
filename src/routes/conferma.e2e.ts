@@ -1,5 +1,13 @@
-import { expect, test } from '@playwright/test';
-import { azzeraFinto, creaRigaFinta, entraCome, eventoAperto, statoFinto } from '../test/e2e';
+import {
+	azzeraFinto,
+	clicConCaricamento,
+	creaRigaFinta,
+	entraCome,
+	eventoAperto,
+	expect,
+	statoFinto,
+	test
+} from '../test/e2e';
 
 /** Pagina di conferma (F2.4): A, B, D, lista d'attesa e risalita, link non validi. */
 
@@ -136,7 +144,7 @@ test('posti finiti: lista d’attesa; con più posti risale da sola', async ({ p
 	await page.getByLabel('Posti').clear();
 	await page.getByLabel('Posti').fill('2');
 	await expect(page.getByLabel('Posti')).toHaveValue('2');
-	await page.getByRole('button', { name: 'Salva le modifiche' }).click();
+	await clicConCaricamento(page, page.getByRole('button', { name: 'Salva le modifiche' }));
 	await expect(page.getByText('Posti: 2')).toBeVisible();
 
 	await page.goto('/conferma/DDDDEEEE');
@@ -150,7 +158,7 @@ test('posti finiti: lista d’attesa; con più posti risale da sola', async ({ p
 	// Con iscrizioni presenti l'indirizzo dell'evento non si cambia più
 	await page.goto(`/organizzatori/eventi/${id}/modifica`);
 	await page.getByLabel('Indirizzo della pagina').fill('altro-indirizzo');
-	await page.getByRole('button', { name: 'Salva le modifiche' }).click();
+	await clicConCaricamento(page, page.getByRole('button', { name: 'Salva le modifiche' }));
 	await expect(page.getByText("L'indirizzo non si può più cambiare")).toBeVisible();
 });
 

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../test/e2e';
 
 /** Pagine di base della fase F1.1: si aprono, hanno il titolo giusto e le intestazioni di sicurezza. */
 

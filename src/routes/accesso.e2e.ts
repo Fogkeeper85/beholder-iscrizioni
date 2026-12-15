@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { entraCome } from '../test/e2e';
+import { entraCome, expect, test } from '../test/e2e';
 
 /**
  * Accesso degli organizzatori (F1.3) con il finto Entra di scripts/e2e-server.mjs: la pagina

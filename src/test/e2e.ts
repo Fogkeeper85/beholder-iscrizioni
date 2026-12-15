@@ -1,4 +1,41 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import {
+	test as base,
+	expect,
+	type APIRequestContext,
+	type Locator,
+	type Page
+} from '@playwright/test';
+
+export { expect };
+
+/**
+ * Pagina idratata: il layout mette `data-pronto` su <html> appena Svelte ha preso il controllo.
+ * Riempire un campo prima significa vederlo rimesso al valore del server (test instabili).
+ */
+export async function pronto(page: Page) {
+	await page.locator('html[data-pronto]').waitFor({ state: 'attached' });
+}
+
+/** Clic su un pulsante che carica una pagina nuova (modulo senza enhance): attende carico e idratazione. */
+export async function clicConCaricamento(page: Page, bersaglio: Locator) {
+	const caricata = page.waitForEvent('load');
+	await bersaglio.click();
+	await caricata;
+	await pronto(page);
+}
+
+/** Il `test` di Playwright, con `page.goto` che aspetta anche l'idratazione della pagina. */
+export const test = base.extend({
+	page: async ({ page }, use) => {
+		const vai = page.goto.bind(page);
+		page.goto = async (...argomenti: Parameters<Page['goto']>) => {
+			const risposta = await vai(...argomenti);
+			await pronto(page);
+			return risposta;
+		};
+		await use(page);
+	}
+});
 
 /**
  * Aiuti per i test end-to-end: il finto Entra di scripts/e2e-server.mjs propone tre utenti di
@@ -11,6 +48,9 @@ export async function entraCome(page: Page, utente: 'admin' | 'orga' | 'estraneo
 	await page.getByRole('link', { name: 'Entra con Microsoft' }).click();
 	await expect(page.getByRole('heading', { name: 'Finto accesso Microsoft' })).toBeVisible();
 	await page.locator(`button[name="utente"][value="${utente}"]`).click();
+	// Fine dei rimandi: di nuovo sull'app (il finto Entra sta su un'altra porta), idratata
+	await page.waitForURL((indirizzo) => indirizzo.port === '4173');
+	await pronto(page);
 }
 
 /** Finto Graph avviato da scripts/e2e-server.mjs. */
