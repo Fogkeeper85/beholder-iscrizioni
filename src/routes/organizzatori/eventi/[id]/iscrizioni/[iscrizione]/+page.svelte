@@ -144,7 +144,51 @@
 	</div>
 {/if}
 
+{#if data.cancellazione === 'possibile'}
+	<div class="foglio">
+		<h2>Cancellare i dati</h2>
+		<form method="POST" action="?/cancellaDati" class="colonna" use:enhance>
+			<p>
+				Cancella subito, per sempre, questa iscrizione e le email inviate che la riguardano, per
+				esempio se la famiglia lo chiede. Se non lo fai, si cancellano da sole 30 giorni dopo
+				l'evento.
+			</p>
+			<label class="sicuro">
+				<input type="checkbox" name="sicuro" value="si" required />
+				Sì, cancella per sempre i dati di {i.nome}
+			</label>
+			<p><button type="submit" class="pericoloso">Cancella i dati</button></p>
+		</form>
+	</div>
+{:else if data.cancellazione === 'prima annulla'}
+	<p class="tenue nota">
+		Per cancellare in anticipo i dati di un'iscrizione con il posto, prima annullala.
+	</p>
+{/if}
+
 <style>
+	/* Casella piccola accanto al testo (gli input sono larghi al 100% in app.css) */
+	.sicuro {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		min-height: 2.75rem;
+		font-weight: 600;
+	}
+
+	.sicuro input {
+		flex: none;
+		width: 1.25rem;
+		height: 1.25rem;
+		min-height: 0;
+		margin: 0;
+		padding: 0;
+	}
+
+	.nota {
+		text-align: center;
+	}
+
 	.stato {
 		margin: 0 0 0.75rem;
 		font-size: 1.125rem;

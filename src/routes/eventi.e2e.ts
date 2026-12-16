@@ -98,13 +98,18 @@ test('uno slug già usato viene rifiutato e solo l’amministratore archivia', a
 	await expect(page.getByText('Stato: Chiuso')).toBeVisible();
 	await page.getByRole('button', { name: 'Segna come concluso' }).click();
 	await expect(page.getByText('Stato: Concluso')).toBeVisible();
-	await page.getByRole('button', { name: 'Archivia' }).click();
-	await expect(page.getByText("Solo l'amministratore può archiviare un evento.")).toBeVisible();
+	// Archiviare (cancellando i dati) è solo dell'amministratore
+	await expect(page.getByRole('button', { name: /Archivia/ })).toHaveCount(0);
+	await expect(page.getByText("spetta all'amministratore")).toBeVisible();
 	await page.getByRole('button', { name: 'Esci' }).click();
 
 	await entraCome(page, 'admin');
 	await page.getByRole('link', { name: 'Duemiglia di Ruolo 2027' }).click();
-	await page.getByRole('button', { name: 'Archivia' }).click();
+	await page.getByLabel('Sì, cancella adesso i dati di questo evento').check();
+	await page.getByRole('button', { name: 'Archivia e cancella i dati' }).click();
+	await expect(
+		page.getByText('Evento archiviato: cancellate 0 iscrizioni e 0 email.')
+	).toBeVisible();
 	await expect(page.getByText('Stato: Archiviato')).toBeVisible();
 	await page.goto('/organizzatori');
 	await expect(page.getByRole('link', { name: 'Duemiglia di Ruolo 2027' })).toHaveCount(0);

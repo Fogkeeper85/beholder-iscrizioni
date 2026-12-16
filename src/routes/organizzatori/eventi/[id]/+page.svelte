@@ -22,7 +22,7 @@
 <h1>{data.evento.nome}</h1>
 
 {#if form?.messaggio}
-	<div class="messaggio {form.messaggio.startsWith('Evento ora') ? 'ok' : 'errore'}" role="status">
+	<div class="messaggio {form.ok ? 'ok' : 'errore'}" role="status">
 		<p>{form.messaggio}</p>
 	</div>
 {/if}
@@ -130,22 +130,45 @@
 </div>
 
 {#if data.passaggi.length > 0}
+	{@const admin = data.organizzatore.ruolo === 'Amministratore'}
+	{@const semplici = data.passaggi.filter((nuovo) => nuovo !== 'Archiviato')}
 	<div class="foglio">
 		<h2>Cambia stato</h2>
-		<div class="azioni">
-			{#each data.passaggi as nuovo (nuovo)}
-				<form method="POST" action="?/stato" use:enhance>
-					<input type="hidden" name="nuovo" value={nuovo} />
-					<button type="submit" class={nuovo === 'Archiviato' ? 'pericoloso' : ''}>
-						{VERBI[nuovo]}
-					</button>
+		{#if semplici.length > 0}
+			<div class="azioni">
+				{#each semplici as nuovo (nuovo)}
+					<form method="POST" action="?/stato" use:enhance>
+						<input type="hidden" name="nuovo" value={nuovo} />
+						<button type="submit">{VERBI[nuovo]}</button>
+					</form>
+				{/each}
+			</div>
+			<p class="tenue">
+				Le iscrizioni sono accettate solo con stato "Aperto", tra apertura e chiusura.
+			</p>
+		{/if}
+		{#if data.passaggi.includes('Archiviato')}
+			{#if admin}
+				<form method="POST" action="?/stato" class="colonna archivia" use:enhance>
+					<input type="hidden" name="nuovo" value="Archiviato" />
+					<p>
+						Archiviare cancella subito, per sempre, tutte le iscrizioni di questo evento e le email
+						inviate da info@; l'evento resta tra gli archiviati. Se non lo fai, succede da solo 30
+						giorni dopo la fine.
+					</p>
+					<label class="sicuro">
+						<input type="checkbox" name="sicuro" value="si" required />
+						Sì, cancella adesso i dati di questo evento
+					</label>
+					<p><button type="submit" class="pericoloso">Archivia e cancella i dati</button></p>
 				</form>
-			{/each}
-		</div>
-		<p class="tenue">
-			Le iscrizioni sono accettate solo con stato "Aperto", tra apertura e chiusura. Archiviare
-			spetta all'amministratore.
-		</p>
+			{:else}
+				<p class="tenue">
+					Archiviare, cioè cancellare subito i dati dell'evento, spetta all'amministratore. Se non
+					lo fa, i dati si cancellano da soli 30 giorni dopo la fine.
+				</p>
+			{/if}
+		{/if}
 	</div>
 {/if}
 
@@ -162,6 +185,24 @@
 		border: 2px solid var(--bordo);
 		border-radius: 0.25rem;
 		background: #fff;
+	}
+
+	/* Casella piccola accanto al testo (gli input sono larghi al 100% in app.css) */
+	.sicuro {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		min-height: 2.75rem;
+		font-weight: 600;
+	}
+
+	.sicuro input {
+		flex: none;
+		width: 1.25rem;
+		height: 1.25rem;
+		min-height: 0;
+		margin: 0;
+		padding: 0;
 	}
 
 	.azioni {

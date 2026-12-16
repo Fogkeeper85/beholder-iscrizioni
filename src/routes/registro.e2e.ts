@@ -214,3 +214,48 @@ test('presenze: chi ha il posto, con uscita e foto, e il segno di presenza', asy
 	await expect(page.locator('.conteggio')).toHaveText('Presenti 0 su 2');
 	await expect.poll(async () => (await riga())?.Presente).toBe(false);
 });
+
+test('l’amministratore cancella in anticipo i dati di un’iscrizione senza posto', async ({
+	page,
+	request
+}) => {
+	const id = await creaRigaFinta(request, 'Eventi', eventoAperto('cancella'));
+	const annullata = await creaRigaFinta(request, 'Iscrizioni', {
+		Title: 'ANNULLAT',
+		EventoLookupId: id,
+		Stato: 'Annullata',
+		Percorso: 'A genitore',
+		NomePartecipante: 'Leo',
+		CognomePartecipante: 'Rossi',
+		EmailGenitore: 'anna@esempio.it'
+	});
+	const confermata = await creaRigaFinta(request, 'Iscrizioni', {
+		Title: 'CONFERMA',
+		EventoLookupId: id,
+		Stato: 'Confermata',
+		Percorso: 'A genitore',
+		NomePartecipante: 'Giulia',
+		CognomePartecipante: 'Verdi',
+		DataConferma: '2026-12-10T11:00:00Z'
+	});
+
+	// L'organizzatore non vede la cancellazione
+	await entraCome(page, 'orga');
+	await page.goto(`/organizzatori/eventi/${id}/iscrizioni/${annullata}`);
+	await expect(page.getByRole('heading', { name: 'Cancellare i dati' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Esci' }).click();
+
+	// L'amministratore sì, ma non per chi ha il posto
+	await entraCome(page, 'admin');
+	await page.goto(`/organizzatori/eventi/${id}/iscrizioni/${confermata}`);
+	await expect(page.getByText('prima annullala')).toBeVisible();
+	await page.goto(`/organizzatori/eventi/${id}/iscrizioni/${annullata}`);
+	await page.getByLabel('Sì, cancella per sempre i dati di Leo Rossi').check();
+	await page.getByRole('button', { name: 'Cancella i dati' }).click();
+	await expect(page).toHaveURL(/\/iscrizioni\?cancellata=0$/);
+	await expect(page.getByText("Dati dell'iscrizione cancellati")).toBeVisible();
+	await expect(page.locator('.registro .nome')).toHaveText(['Giulia Verdi']);
+
+	const stato = await statoFinto(request);
+	expect(stato.elenchi.Iscrizioni.map((r) => r.fields.Title)).toEqual(['CONFERMA']);
+});
