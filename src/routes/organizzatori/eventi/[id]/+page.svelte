@@ -89,6 +89,12 @@
 		>
 			Apri il registro
 		</a>
+		<a
+			class="pulsante"
+			href={resolve('/organizzatori/eventi/[id]/presenze', { id: data.evento.id })}
+		>
+			Presenze
+		</a>
 	</p>
 </div>
 

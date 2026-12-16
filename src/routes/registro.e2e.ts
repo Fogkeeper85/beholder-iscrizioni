@@ -8,8 +8,9 @@ import {
 	statoFinto,
 	test
 } from '../test/e2e';
+import { DA_SOLO, FOTO_MINORE, RITIRO } from '../lib/modulo/campi';
 
-/** Registro delle iscrizioni per gli organizzatori (F3.1-F3.2). */
+/** Registro delle iscrizioni e presenze per gli organizzatori (F3.1-F3.3). */
 
 test.beforeEach(async ({ request }) => {
 	await azzeraFinto(request);
@@ -135,4 +136,81 @@ test('il registro è riservato agli organizzatori', async ({ request }) => {
 	const risposta = await request.get('/organizzatori/eventi/1/iscrizioni', { maxRedirects: 0 });
 	expect(risposta.status()).toBe(303);
 	expect(risposta.headers()['location']).toContain('/accesso');
+});
+
+test('presenze: chi ha il posto, con uscita e foto, e il segno di presenza', async ({
+	page,
+	request
+}) => {
+	const id = await creaRigaFinta(request, 'Eventi', eventoAperto('presenze', { PostiMax: 2 }));
+	await creaRigaFinta(request, 'Iscrizioni', {
+		Title: 'LEOROSSI',
+		EventoLookupId: id,
+		Stato: 'Confermata',
+		Percorso: 'A genitore',
+		NomePartecipante: 'Leo',
+		CognomePartecipante: 'Rossi',
+		DataNascita: `${nascitaPerEta(10)}T12:00:00Z`,
+		NomeGenitore: 'Anna',
+		CognomeGenitore: 'Rossi',
+		CellGenitore: '333 1234567',
+		FineEvento: RITIRO,
+		Delegato: 'Nonna Pina',
+		FotoVideo: FOTO_MINORE[2],
+		DataConferma: '2026-12-10T11:00:00Z'
+	});
+	await creaRigaFinta(request, 'Iscrizioni', {
+		Title: 'GIULIAVE',
+		EventoLookupId: id,
+		Stato: 'Confermata',
+		Percorso: 'B ragazzo 14-17',
+		NomePartecipante: 'Giulia',
+		CognomePartecipante: 'Verdi',
+		DataNascita: `${nascitaPerEta(15)}T12:00:00Z`,
+		FineEvento: DA_SOLO,
+		FotoVideo: FOTO_MINORE[0],
+		DataConferma: '2026-12-11T11:00:00Z'
+	});
+	await creaRigaFinta(request, 'Iscrizioni', {
+		Title: 'MARCOBIA',
+		EventoLookupId: id,
+		Stato: "Lista d'attesa",
+		Percorso: 'D adulto',
+		NomePartecipante: 'Marco',
+		CognomePartecipante: 'Bianchi',
+		DataConferma: '2026-12-12T11:00:00Z'
+	});
+
+	await entraCome(page, 'orga');
+	await page.goto(`/organizzatori/eventi/${id}`);
+	await page.getByRole('link', { name: 'Presenze', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Presenze', level: 1 })).toBeVisible();
+	await expect(page.locator('.conteggio')).toHaveText('Presenti 0 su 2');
+	// Solo chi ha il posto, per cognome
+	await expect(page.locator('.presenze .nome')).toHaveText(['Leo Rossi', 'Giulia Verdi']);
+	await expect(page.getByText('Uscita: lo/la ritira Nonna Pina (delegato/a)')).toBeVisible();
+	await expect(page.getByText('Uscita: torna a casa da solo/a')).toBeVisible();
+	await expect(page.getByText('Foto e video: no', { exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: '333 1234567' })).toHaveAttribute(
+		'href',
+		'tel:3331234567'
+	);
+
+	const riga = async () =>
+		(await statoFinto(request)).elenchi.Iscrizioni.find((r) => r.fields.Title === 'LEOROSSI')
+			?.fields;
+
+	// Un tocco: presente subito, salvato in SharePoint con chi l'ha segnato
+	await page.getByRole('button', { name: 'Leo Rossi: non ancora arrivato' }).click();
+	await expect(page.getByRole('button', { name: 'Leo Rossi: presente' })).toBeVisible();
+	await expect(page.locator('.conteggio')).toHaveText('Presenti 1 su 2');
+	await expect.poll(async () => (await riga())?.Presente).toBe(true);
+	expect((await riga())?.OperatoreModifica).toBe('Orga Finta');
+
+	// Ricaricando resta; un altro tocco la toglie
+	await page.reload();
+	await expect(page.locator('.conteggio')).toHaveText('Presenti 1 su 2');
+	await page.getByRole('button', { name: 'Leo Rossi: presente' }).click();
+	await expect(page.locator('.conteggio')).toHaveText('Presenti 0 su 2');
+	await expect.poll(async () => (await riga())?.Presente).toBe(false);
 });

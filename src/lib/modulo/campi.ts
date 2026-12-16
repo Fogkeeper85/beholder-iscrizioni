@@ -94,20 +94,22 @@ export const PASSO_INIZIALE = {
 
 const ESPERIENZA = ['Mai', 'Qualche volta', 'Spesso'] as const;
 
-const FOTO_MINORE = [
+/** Opzioni su foto e video: nell'ordine sì · solo archivio interno · no (lo usano anche le presenze). */
+export const FOTO_MINORE = [
 	"Sì, anche per i canali dell'associazione (sito, social)",
 	'Solo per l’archivio interno, senza pubblicazione',
 	'No, non pubblicate immagini in cui compare'
 ] as const;
 
-const FOTO_ADULTO = [
+export const FOTO_ADULTO = [
 	"Sì, anche per i canali dell'associazione (sito, social)",
 	'Solo per l’archivio interno, senza pubblicazione',
 	'No, non pubblicate immagini in cui compaio'
 ] as const;
 
-const RITIRO = 'Lo ritiro io o la persona che indico sotto';
-const DA_SOLO = 'Può tornare a casa da solo/a';
+/** Opzioni per la fine dell'evento (le usa anche la pagina delle presenze). */
+export const RITIRO = 'Lo ritiro io o la persona che indico sotto';
+export const DA_SOLO = 'Può tornare a casa da solo/a';
 
 const AIUTO_FOTO = 'Scegli liberamente: il no non cambia nulla per la partecipazione.';
 const AIUTO_PRIVACY = "Testo completo nell'informativa privacy.";
