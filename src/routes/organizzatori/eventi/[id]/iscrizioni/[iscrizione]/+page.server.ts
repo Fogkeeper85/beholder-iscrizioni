@@ -7,6 +7,7 @@ import {
 	azioniPer,
 	eseguiAzione,
 	etaAllEvento,
+	MAX_NOME_ANNULLA,
 	MAX_NOTE,
 	PERCORSO_IN_PAROLE,
 	posizioniInAttesa,
@@ -53,7 +54,8 @@ export const load: PageServerLoad = async ({ params }) => {
 			? schedaDi(i.percorso, i.campi).filter((v) => !GIA_MOSTRATE.has(v.colonna))
 			: [],
 		azioni: azioniPer(i.stato),
-		maxNote: MAX_NOTE
+		maxNote: MAX_NOTE,
+		maxNome: MAX_NOME_ANNULLA
 	};
 };
 
@@ -66,14 +68,15 @@ const MESSAGGI: Record<Azione, string> = {
 /** Esegue un'azione sullo stato; il ruolo si ricontrolla qui, perché le azioni non passano dal layout. */
 async function azione(
 	{ params, locals }: { params: { id: string; iscrizione: string }; locals: App.Locals },
-	tipo: Azione
+	tipo: Azione,
+	annullataDa = ''
 ) {
 	if (!locals.organizzatore) error(403, 'Accesso riservato agli organizzatori.');
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
 	if (!trovato) error(404, 'Evento non trovato.');
 	const operatore = locals.organizzatore.nome;
 	const esito = await conElenchi(
-		() => eseguiAzione(trovato, params.iscrizione, tipo, operatore),
+		() => eseguiAzione(trovato, params.iscrizione, tipo, operatore, { annullataDa }),
 		"aggiornare l'iscrizione"
 	);
 	if (esito.esito === 'non trovata') error(404, 'Iscrizione non trovata.');
@@ -84,6 +87,12 @@ async function azione(
 		});
 	}
 	let messaggio = MESSAGGI[tipo];
+	if (tipo === 'annulla') {
+		messaggio +=
+			esito.avvisati.length > 0
+				? ` Email di avviso inviata a ${esito.avvisati.join(' e ')}.`
+				: " L'email di avviso non è partita: avvisa tu la famiglia.";
+	}
 	if (esito.promosse.length > 0) {
 		const nomi = (await conElenchi(() => iscrizioniEvento(trovato.id), 'leggere le iscrizioni'))
 			.filter((i) => esito.promosse.includes(i.codice))
@@ -95,14 +104,21 @@ async function azione(
 
 export const actions: Actions = {
 	annulla: async (evento) => {
-		const dati = await evento.request.formData();
-		if (dati.get('sicuro') !== 'si') {
+		const nome = (await evento.request.formData()).get('nome');
+		const pulito = typeof nome === 'string' ? nome.replace(/\s+/g, ' ').trim() : '';
+		if (pulito.length < 2) {
 			return fail(400, {
-				messaggio: 'Per annullare spunta la casella di conferma.',
+				messaggio: "Per annullare scrivi il tuo nome: compare nell'email che avvisa la famiglia.",
 				errore: true
 			});
 		}
-		return azione(evento, 'annulla');
+		if (pulito.length > MAX_NOME_ANNULLA) {
+			return fail(400, {
+				messaggio: `Il nome può avere al massimo ${MAX_NOME_ANNULLA} caratteri.`,
+				errore: true
+			});
+		}
+		return azione(evento, 'annulla', pulito);
 	},
 	daVerificare: (evento) => azione(evento, 'daVerificare'),
 	verificata: (evento) => azione(evento, 'verificata'),

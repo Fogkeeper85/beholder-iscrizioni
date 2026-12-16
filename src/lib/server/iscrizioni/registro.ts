@@ -2,17 +2,21 @@
  * Registro delle iscrizioni per gli organizzatori (F3.1-F3.2, § 7 delle istruzioni).
  *
  * - Elenco ordinato per stato, contatori, posizione in lista d'attesa.
- * - Azioni: annulla (se si libera un posto, la risalita dalla lista d'attesa è automatica, con
- *   email), segna "Da verificare" e togli il segno, note. Le modifiche avvengono nella stessa fila
+ * - Azioni: annulla (chi viene annullato riceve un'email con il nome scritto da chi annulla; se
+ *   si libera un posto, la risalita dalla lista d'attesa è automatica, con email), segna "Da
+ *   verificare" e togli il segno, note. Le modifiche avvengono nella stessa fila
  *   per evento delle conferme (`inSequenza`), così non si incrociano con una conferma dal link.
  * - Ogni modifica scrive chi l'ha fatta in OperatoreModifica. Nei log solo codici e id.
  */
 import { etaAllaData, formatDataOra } from '#lib/format.ts';
 import type { Percorso } from '#lib/modulo/campi.ts';
+import { avvisa } from '../avvisi';
 import { ELENCHI, type StatoIscrizione } from '../elenchi/colonne';
 import { aggiornaRiga } from '../elenchi/elenchi';
+import { categoriaEvento, inviaEmail } from '../email/invio';
+import { emailAnnullata } from '../email/testi';
 import type { Evento } from '../eventi/eventi';
-import { confermabile, promuoviDallaListaDAttesa } from './conferma';
+import { confermabile, destinatari, promuoviDallaListaDAttesa } from './conferma';
 import { iscrizioniEvento, occupaPosto, type Iscrizione } from './iscrizioni';
 import { inSequenza } from './sequenza';
 
@@ -97,7 +101,13 @@ export function statoDopoVerifica(iscrizione: Iscrizione): StatoIscrizione {
 }
 
 export type EsitoAzione =
-	| { esito: 'fatto'; iscrizione: Iscrizione; promosse: string[] }
+	| {
+			esito: 'fatto';
+			iscrizione: Iscrizione;
+			promosse: string[];
+			/** Solo per "annulla": a chi è partita l'email di annullamento (vuoto se non è partita). */
+			avvisati: string[];
+	  }
 	| { esito: 'non trovata' }
 	| { esito: 'non ammessa'; stato: StatoIscrizione };
 
@@ -133,26 +143,85 @@ async function cambiaStato(
 			campi: { ...iscrizione.campi, ...campi }
 		};
 		return {
-			esito: { esito: 'fatto', iscrizione: aggiornata, promosse: [] },
+			esito: { esito: 'fatto', iscrizione: aggiornata, promosse: [], avvisati: [] },
 			liberato: occupaPosto(iscrizione) && !occupaPosto(aggiornata)
 		};
 	});
 }
 
+/** Lunghezza massima del nome di chi annulla, scritto nell'email. */
+export const MAX_NOME_ANNULLA = 80;
+
 /**
- * Esegue un'azione del registro. Se ha liberato un posto e l'evento non è ancora iniziato, le
- * prime in lista d'attesa entrano e ricevono l'email (fuori dalla fila: la risalita ne usa una sua).
+ * Email a chi viene annullato, con il nome scritto da chi annulla. Se non parte, lo stato resta
+ * "Annullata" e l'avviso a info@ dice di scrivere a mano (solo il codice, niente dati personali).
+ */
+async function avvisaAnnullamento(
+	evento: Evento,
+	iscrizione: Iscrizione,
+	annullataDa: string
+): Promise<string[]> {
+	const { a, nome } = destinatari(iscrizione);
+	const indirizzi = a.filter(Boolean);
+	if (indirizzi.length === 0 || !iscrizione.percorso) {
+		await avvisa(
+			'email',
+			`Iscrizione ${iscrizione.codice} annullata senza un indirizzo email a cui avvisare: va avvisata a mano.`
+		);
+		return [];
+	}
+	const { oggetto, html } = emailAnnullata({
+		percorso: iscrizione.percorso,
+		evento,
+		codice: iscrizione.codice,
+		nomePartecipante: iscrizione.nomePartecipante,
+		cognomePartecipante: iscrizione.cognomePartecipante,
+		nomeDestinatario: nome,
+		annullataDa
+	});
+	try {
+		await inviaEmail({ a: indirizzi, oggetto, html, categoria: categoriaEvento(evento.slug) });
+		return indirizzi;
+	} catch (errore) {
+		await avvisa(
+			'email',
+			`Email di annullamento per ${iscrizione.codice} non inviata (${errore instanceof Error ? errore.message : String(errore)}): l'iscrizione è annullata, la persona va avvisata a mano.`
+		);
+		return [];
+	}
+}
+
+export interface OpzioniAzione {
+	/** Per "annulla": il nome scritto da chi annulla, che compare nell'email. Obbligatorio. */
+	annullataDa?: string;
+	adesso?: Date;
+}
+
+/**
+ * Esegue un'azione del registro. Dopo un annullamento parte l'email a chi è stato annullato; se
+ * si è liberato un posto e l'evento non è ancora iniziato, le prime in lista d'attesa entrano e
+ * ricevono l'email (fuori dalla fila: la risalita ne usa una sua).
  */
 export async function eseguiAzione(
 	evento: Evento,
 	id: string,
 	azione: Azione,
 	operatore: string,
-	adesso = new Date()
+	{ annullataDa = '', adesso = new Date() }: OpzioniAzione = {}
 ): Promise<EsitoAzione> {
+	const nome = annullataDa.replace(/\s+/g, ' ').trim();
+	if (azione === 'annulla' && !nome) {
+		throw new Error("Per annullare serve il nome di chi annulla (va nell'email).");
+	}
 	const { esito, liberato } = await cambiaStato(evento, id, azione, operatore);
-	if (esito.esito !== 'fatto' || !liberato || !confermabile(evento, adesso)) return esito;
-	return { ...esito, promosse: await promuoviDallaListaDAttesa(evento) };
+	if (esito.esito !== 'fatto') return esito;
+	const avvisati =
+		azione === 'annulla'
+			? await avvisaAnnullamento(evento, esito.iscrizione, nome.slice(0, MAX_NOME_ANNULLA))
+			: [];
+	const promosse =
+		liberato && confermabile(evento, adesso) ? await promuoviDallaListaDAttesa(evento) : [];
+	return { ...esito, avvisati, promosse };
 }
 
 /**

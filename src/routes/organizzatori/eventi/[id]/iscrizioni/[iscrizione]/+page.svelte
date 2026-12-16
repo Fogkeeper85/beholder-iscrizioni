@@ -120,16 +120,25 @@
 			</form>
 		{/if}
 		{#if data.azioni.includes('annulla')}
-			<form method="POST" action="?/annulla" use:enhance>
+			<form method="POST" action="?/annulla" class="colonna" use:enhance>
 				<p>
-					Se l'iscrizione aveva un posto, il primo in lista d'attesa entra da solo e riceve l'email.
-					A chi viene annullato non arriva nessuna email: avvisalo tu.
+					A chi viene annullato arriva un'email che lo avvisa, con il nome che scrivi qui. Se
+					l'iscrizione aveva un posto, il primo in lista d'attesa entra da solo e riceve l'email.
 				</p>
-				<label class="sicuro">
-					<input type="checkbox" name="sicuro" value="si" required />
-					Sì, annulla l'iscrizione di {i.nome}
+				<label>
+					Il tuo nome
+					<input
+						type="text"
+						name="nome"
+						required
+						minlength="2"
+						maxlength={data.maxNome}
+						autocomplete="name"
+						aria-describedby="aiuto-nome"
+					/>
+					<span class="aiuto" id="aiuto-nome">Compare nell'email: "annullata da …".</span>
 				</label>
-				<p><button type="submit" class="pericoloso">Annulla l'iscrizione</button></p>
+				<p><button type="submit" class="pericoloso">Annulla l'iscrizione di {i.nome}</button></p>
 			</form>
 		{/if}
 	</div>
@@ -173,23 +182,5 @@
 		margin-top: 1rem;
 		padding-top: 1rem;
 		border-top: 1px solid var(--bordo);
-	}
-
-	/* Casella piccola accanto al testo (gli input sono larghi al 100% in app.css) */
-	.sicuro {
-		display: flex;
-		gap: 0.5rem;
-		align-items: center;
-		min-height: 2.75rem;
-		font-weight: 600;
-	}
-
-	.sicuro input {
-		flex: none;
-		width: 1.25rem;
-		height: 1.25rem;
-		min-height: 0;
-		margin: 0;
-		padding: 0;
 	}
 </style>

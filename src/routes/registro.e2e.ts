@@ -104,14 +104,18 @@ test('il registro mostra, filtra e gestisce le iscrizioni', async ({ page, reque
 	await page.getByRole('button', { name: 'Verifica fatta' }).click();
 	await expect(page.locator('.stato')).toHaveText('Confermata');
 
-	// Annullare: serve la casella; il primo in lista d'attesa entra e riceve l'email
-	await page.getByLabel("Sì, annulla l'iscrizione di Leo Rossi").check();
-	await page.getByRole('button', { name: "Annulla l'iscrizione" }).click();
+	// Annullare: serve il nome di chi annulla, che va nell'email alla famiglia
+	await page.getByRole('button', { name: "Annulla l'iscrizione di Leo Rossi" }).click();
+	await expect(page.locator('.stato')).toHaveText('Confermata');
+	await page.getByLabel('Il tuo nome').fill('Mario');
+	await page.getByRole('button', { name: "Annulla l'iscrizione di Leo Rossi" }).click();
 	await expect(
-		page.getByText("Iscrizione annullata. Dalla lista d'attesa è entrato: Marco Bianchi")
+		page.getByText(
+			"Iscrizione annullata. Email di avviso inviata a anna@esempio.it. Dalla lista d'attesa è entrato: Marco Bianchi"
+		)
 	).toBeVisible();
 	await expect(page.locator('.stato')).toHaveText('Annullata');
-	await expect(page.getByRole('button', { name: "Annulla l'iscrizione" })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Annulla l'iscrizione/ })).toHaveCount(0);
 
 	const stato = await statoFinto(request);
 	const riga = (codice: string) =>
@@ -122,7 +126,9 @@ test('il registro mostra, filtra e gestisce le iscrizioni', async ({ page, reque
 		OperatoreModifica: 'Orga Finta'
 	});
 	expect(riga('MARCOBIA')).toMatchObject({ Stato: 'Confermata', OperatoreModifica: 'automatico' });
-	expect(stato.posta.map((p) => p.a)).toEqual([['marco@esempio.it']]);
+	expect(stato.posta.map((p) => p.a)).toEqual([['anna@esempio.it'], ['marco@esempio.it']]);
+	expect(stato.posta[0].oggetto).toBe('Iscrizione annullata: Leo a Evento registro');
+	expect(stato.posta[0].html).toContain('è stata annullata da Mario');
 });
 
 test('il registro è riservato agli organizzatori', async ({ request }) => {

@@ -317,3 +317,37 @@ export function emailScaduta(dati: DatiScaduta): TestoEmail {
 		})
 	};
 }
+
+export interface DatiAnnullata {
+	percorso: Percorso;
+	evento: EventoEmail;
+	codice: string;
+	nomePartecipante: string;
+	cognomePartecipante: string;
+	nomeDestinatario: string;
+	/** Il nome che ha scritto l'organizzatore che ha annullato. */
+	annullataDa: string;
+}
+
+/** Iscrizione annullata da un organizzatore (F3.2): da chi, senza link; per chiarimenti si risponde. */
+export function emailAnnullata(dati: DatiAnnullata): TestoEmail {
+	const adulto = dati.percorso === 'D';
+	const di = adulto
+		? 'la tua iscrizione'
+		: `l'iscrizione di ${esc(`${dati.nomePartecipante} ${dati.cognomePartecipante}`)}`;
+	return {
+		oggetto: adulto
+			? `Iscrizione annullata: ${dati.evento.nome}`
+			: `Iscrizione annullata: ${dati.nomePartecipante} a ${dati.evento.nome}`,
+		html: impagina({
+			prima: [
+				`Ciao ${esc(dati.nomeDestinatario)},`,
+				`${di} a ${quandoDove(dati.evento)} è stata annullata da ${esc(dati.annullataDa)}, a nome degli organizzatori degli Amici del Beholder.`,
+				adulto
+					? 'Se pensi che sia un errore o vuoi saperne di più, rispondi a questa email.'
+					: 'Se pensate che sia un errore o volete saperne di più, rispondete a questa email.'
+			],
+			dopo: [`Codice dell'iscrizione: ${esc(dati.codice)}.`]
+		})
+	};
+}
