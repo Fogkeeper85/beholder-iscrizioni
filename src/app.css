@@ -557,15 +557,19 @@ button:disabled {
 
 /* Stampa (liste dei tavoli, riepiloghi): niente legno né pergamene, solo inchiostro */
 @media print {
+	/* sfondo bianco e niente immagini: il longhand border-image-source perché il minificatore
+	   trasforma lo shorthand "border-image: none" in una regola vuota */
+	:root,
 	html {
-		background: none;
+		color-scheme: light;
+		background: #fff;
 		color: #000;
 	}
 
 	.foglio,
 	.avviso,
 	.messaggio {
-		border-image: none;
+		border-image-source: none;
 		filter: none;
 		transform: none;
 		padding: 0;
@@ -581,5 +585,14 @@ button:disabled {
 	h2 {
 		color: #000;
 		text-shadow: none;
+	}
+
+	/* Si stampano solo i contenuti: niente insegna, menu, piè di pagina e pulsanti */
+	header,
+	footer,
+	.indietro,
+	button,
+	a.pulsante {
+		display: none !important;
 	}
 }

@@ -95,6 +95,9 @@
 		>
 			Presenze
 		</a>
+		<a class="pulsante" href={resolve('/organizzatori/eventi/[id]/tavoli', { id: data.evento.id })}>
+			Tavoli
+		</a>
 	</p>
 </div>
 

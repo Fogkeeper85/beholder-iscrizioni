@@ -36,6 +36,8 @@ export interface Iscrizione {
 	dataConferma: Date | null;
 	/** Segnata presente il giorno dell'evento (colonna Presente, F3.3). */
 	presente: boolean;
+	/** Tavolo assegnato (colonna di ricerca "Tavolo", F4), o null. */
+	tavoloId: string | null;
 	/** Tutti i campi della riga, per il riepilogo (si leggono con le colonne di campi.ts). */
 	campi: Campi;
 }
@@ -115,6 +117,10 @@ export function daRiga({ id, campi }: Riga): Iscrizione {
 		dataPromemoria: istante(campi.DataPromemoria),
 		dataConferma: istante(campi.DataConferma),
 		presente: campi.Presente === true,
+		tavoloId:
+			typeof campi.TavoloLookupId === 'string' || typeof campi.TavoloLookupId === 'number'
+				? String(campi.TavoloLookupId)
+				: null,
 		campi
 	};
 }
