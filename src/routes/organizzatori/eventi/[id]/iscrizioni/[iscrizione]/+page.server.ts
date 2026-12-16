@@ -2,7 +2,8 @@ import { formatData, formatDataOra } from '#lib/format.ts';
 import { schedaDi } from '#lib/modulo/campi.ts';
 import { conElenchi } from '#lib/server/errori.ts';
 import { evento } from '#lib/server/eventi/eventi.ts';
-import { iscrizioniEvento } from '#lib/server/iscrizioni/iscrizioni.ts';
+import { cancellaDatiIscrizione } from '#lib/server/iscrizioni/archiviazione.ts';
+import { iscrizioniEvento, occupaPosto } from '#lib/server/iscrizioni/iscrizioni.ts';
 import {
 	azioniPer,
 	eseguiAzione,
@@ -14,7 +15,8 @@ import {
 	salvaNote,
 	type Azione
 } from '#lib/server/iscrizioni/registro.ts';
-import { error, fail } from '@sveltejs/kit';
+import { resolve } from '$app/paths';
+import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 function testo(valore: unknown): string {
@@ -25,7 +27,7 @@ function testo(valore: unknown): string {
 const GIA_MOSTRATE = new Set(['NomePartecipante', 'CognomePartecipante', 'NomeConfermante']);
 
 /** Dettaglio di un'iscrizione (F3.1) con le azioni (F3.2). Il ruolo lo controlla il layout. */
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, locals }) => {
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
 	if (!trovato) error(404, 'Evento non trovato.');
 	const iscrizioni = await conElenchi(() => iscrizioniEvento(trovato.id), 'leggere le iscrizioni');
@@ -54,6 +56,13 @@ export const load: PageServerLoad = async ({ params }) => {
 			? schedaDi(i.percorso, i.campi).filter((v) => !GIA_MOSTRATE.has(v.colonna))
 			: [],
 		azioni: azioniPer(i.stato),
+		/** Cancellazione anticipata (F3.4): solo l'amministratore, solo senza posto. */
+		cancellazione:
+			locals.organizzatore?.ruolo !== 'Amministratore'
+				? null
+				: occupaPosto(i)
+					? ('prima annulla' as const)
+					: ('possibile' as const),
 		maxNote: MAX_NOTE,
 		maxNome: MAX_NOME_ANNULLA
 	};
@@ -122,6 +131,37 @@ export const actions: Actions = {
 	},
 	daVerificare: (evento) => azione(evento, 'daVerificare'),
 	verificata: (evento) => azione(evento, 'verificata'),
+	/** Cancellazione anticipata dei dati di una sola iscrizione senza posto (F3.4). */
+	cancellaDati: async ({ params, locals, request }) => {
+		if (!locals.organizzatore) error(403, 'Accesso riservato agli organizzatori.');
+		if (locals.organizzatore.ruolo !== 'Amministratore') {
+			return fail(403, {
+				messaggio: "Solo l'amministratore può cancellare i dati in anticipo.",
+				errore: true
+			});
+		}
+		if ((await request.formData()).get('sicuro') !== 'si') {
+			return fail(400, { messaggio: 'Per cancellare spunta la casella.', errore: true });
+		}
+		const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
+		if (!trovato) error(404, 'Evento non trovato.');
+		const esito = await conElenchi(
+			() => cancellaDatiIscrizione(trovato, params.iscrizione),
+			"cancellare i dati dell'iscrizione"
+		);
+		if (esito.esito === 'non trovata') error(404, 'Iscrizione non trovata.');
+		if (esito.esito === 'ha il posto') {
+			return fail(409, {
+				messaggio: 'Questa iscrizione ha il posto: prima annullala, poi puoi cancellarne i dati.',
+				errore: true
+			});
+		}
+		// Nell'indirizzo solo numeri, nessun dato della persona
+		redirect(
+			303,
+			`${resolve('/organizzatori/eventi/[id]/iscrizioni', { id: trovato.id })}?cancellata=${esito.email}`
+		);
+	},
 	note: async ({ params, locals, request }) => {
 		if (!locals.organizzatore) error(403, 'Accesso riservato agli organizzatori.');
 		const operatore = locals.organizzatore.nome;

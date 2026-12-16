@@ -388,7 +388,14 @@ async function gestisciPosta(
 			const categoria = f[1].replace(/''/g, "'");
 			inviati = inviati.filter((p) => p.categorie.includes(categoria));
 		}
-		rispondi(risposta, 200, { value: inviati.map((p) => ({ id: p.id, subject: p.oggetto })) });
+		const conCorpo = (url.searchParams.get('$select') ?? '').split(',').includes('body');
+		rispondi(risposta, 200, {
+			value: inviati.map((p) => ({
+				id: p.id,
+				subject: p.oggetto,
+				...(conCorpo ? { body: { contentType: 'html', content: p.html } } : {})
+			}))
+		});
 		return true;
 	}
 

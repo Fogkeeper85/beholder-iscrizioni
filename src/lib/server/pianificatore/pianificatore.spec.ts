@@ -202,6 +202,38 @@ describe('giro giornaliero', () => {
 		);
 	});
 
+	it('un evento già archiviato con iscrizioni rimaste viene ripulito', async () => {
+		// Fino a F3.4 "Archivia" cambiava solo lo stato: righe ed email restavano
+		const archiviato = await evento({
+			Slug: 'archiviato',
+			Stato: 'Archiviato',
+			DataInizio: prima(10 * GIORNO),
+			DataFine: prima(10 * GIORNO - 4 * ORA),
+			ChiusuraIscrizioni: prima(12 * GIORNO)
+		});
+		await inAttesa(archiviato, 'JJJJJJJJ', { Stato: 'Confermata' });
+		finto.stato.posta.push({
+			id: 'm9',
+			casella: 'info@finto.test',
+			oggetto: 'x',
+			html: '',
+			a: [],
+			categorie: ['Beholder: archiviato'],
+			cartella: 'inviata'
+		});
+		const esito = await giroGiornaliero(ADESSO, INDIRIZZI);
+		expect(esito).toMatchObject({
+			archiviati: 0,
+			righeCancellate: 1,
+			emailCancellate: 1,
+			errori: []
+		});
+		expect(righe(ELENCHI.iscrizioni)).toEqual([]);
+		expect(finto.stato.posta).toEqual([]);
+		// Al giro dopo non c'è più niente da fare
+		expect(await giroGiornaliero(ADESSO, INDIRIZZI)).toMatchObject({ righeCancellate: 0 });
+	});
+
 	it('un errore su un evento non ferma gli altri e finisce nell’esito', async () => {
 		const id = await evento({});
 		await inAttesa(id, 'JJJJJJJJ', { DataIscrizione: prima(4 * GIORNO) });

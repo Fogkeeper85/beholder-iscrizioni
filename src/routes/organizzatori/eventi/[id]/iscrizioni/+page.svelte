@@ -57,6 +57,16 @@
 </p>
 <h1>Iscrizioni</h1>
 
+{#if page.url.searchParams.has('cancellata')}
+	<div class="messaggio ok" role="status">
+		<p>
+			Dati dell'iscrizione cancellati, insieme alle email inviate che la riguardavano ({Number(
+				page.url.searchParams.get('cancellata')
+			) || 0}).
+		</p>
+	</div>
+{/if}
+
 <div class="foglio">
 	<p class="conteggio">
 		<strong>{data.contatori.occupati}</strong>

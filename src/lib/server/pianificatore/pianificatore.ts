@@ -8,23 +8,20 @@
  *    l'email per rifarla; a evento iniziato diventano "Scaduta" senza email.
  * 3. 30 giorni dopo DataFine: cancellazione delle righe di "Iscrizioni" e delle email con la
  *    categoria dell'evento in "Posta inviata", poi evento "Archiviato".
+ * Per gli eventi già archiviati: se hanno ancora iscrizioni, si cancellano con le email.
  *
  * Soglie in `configurazione.ts`. Nei log solo numeri, codici e id: nessun dato personale.
  */
 import { FUSO_ORARIO } from '#lib/format.ts';
 import { avvisa } from '../avvisi';
 import { SOGLIE, indirizzoPubblico, origineApp } from '../configurazione';
-import { cancellaEmailConCategoria, categoriaEvento, inviaEmail } from '../email/invio';
+import { categoriaEvento, inviaEmail } from '../email/invio';
 import { emailLinkConferma, emailScaduta } from '../email/testi';
 import { ELENCHI } from '../elenchi/colonne';
 import { aggiornaRiga } from '../elenchi/elenchi';
 import { elencoEventi, iscrizioniAperte, type Evento } from '../eventi/eventi';
-import {
-	cancellaIscrizione,
-	destinatarioLink,
-	iscrizioniEvento,
-	type Iscrizione
-} from '../iscrizioni/iscrizioni';
+import { destinatarioLink, iscrizioniEvento, type Iscrizione } from '../iscrizioni/iscrizioni';
+import { archiviaEvento, ripulisciArchiviato } from '../iscrizioni/archiviazione';
 import { linkConferma } from '../iscrizioni/nuova';
 import { inSequenza } from '../iscrizioni/sequenza';
 
@@ -172,22 +169,12 @@ async function gestisciInAttesa(
 	}
 }
 
-/** Cancellazione a 30 giorni dalla fine: righe, email, evento archiviato. */
+/** Cancellazione a 30 giorni dalla fine: righe, email, evento archiviato (vedi archiviazione.ts). */
 async function archivia(evento: Evento, esito: EsitoGiro): Promise<void> {
-	await inSequenza(`evento-${evento.id}`, async () => {
-		const iscrizioni = await iscrizioniEvento(evento.id);
-		for (const iscrizione of iscrizioni) {
-			await cancellaIscrizione(iscrizione.id);
-			esito.righeCancellate++;
-		}
-		esito.emailCancellate += await cancellaEmailConCategoria(categoriaEvento(evento.slug));
-		// Si archivia solo se tutto è andato: altrimenti si riprova al giro successivo
-		await aggiornaRiga(ELENCHI.eventi, evento.id, { Stato: 'Archiviato' });
-		esito.archiviati++;
-		console.log(
-			`[pianificatore] Evento ${evento.id} archiviato: cancellate ${iscrizioni.length} iscrizioni e le email inviate.`
-		);
-	});
+	const { righe, email } = await archiviaEvento(evento);
+	esito.righeCancellate += righe;
+	esito.emailCancellate += email;
+	esito.archiviati++;
 }
 
 /** Un giro completo; ogni errore finisce nell'esito senza fermare gli altri eventi. */
@@ -208,14 +195,25 @@ export async function giroGiornaliero(
 	};
 	let eventi: Evento[];
 	try {
-		eventi = await elencoEventi();
+		eventi = await elencoEventi({ archiviati: true });
 	} catch (errore) {
 		esito.errori.push(`elenco degli eventi: ${messaggio(errore)}`);
 		return esito;
 	}
 
 	for (const evento of eventi) {
-		if (evento.stato === 'Bozza' || evento.stato === 'Archiviato') continue;
+		if (evento.stato === 'Bozza') continue;
+		if (evento.stato === 'Archiviato') {
+			// Rete di sicurezza: un evento archiviato non deve avere iscrizioni (vedi archiviazione.ts)
+			await prova(esito, `evento archiviato ${evento.id}`, async () => {
+				const resti = await ripulisciArchiviato(evento);
+				if (resti) {
+					esito.righeCancellate += resti.righe;
+					esito.emailCancellate += resti.email;
+				}
+			});
+			continue;
+		}
 		await prova(esito, `evento ${evento.id}`, async () => {
 			if (evento.stato === 'Aperto' && adesso >= evento.chiusuraIscrizioni) {
 				await aggiornaRiga(ELENCHI.eventi, evento.id, { Stato: 'Chiuso' });

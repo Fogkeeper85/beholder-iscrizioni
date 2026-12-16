@@ -69,3 +69,21 @@ export async function cancellaEmailConCategoria(categoria: string): Promise<numb
 	}
 	return messaggi.length;
 }
+
+/**
+ * Cancellazione anticipata di una sola iscrizione (F3.4): fra le email dell'evento in "Posta
+ * inviata", quelle che nel testo hanno il codice dell'iscrizione (tutte le email dell'app lo
+ * riportano). Restituisce quante ne ha cancellate.
+ */
+export async function cancellaEmailConCodice(categoria: string, codice: string): Promise<number> {
+	const filtro = `categories/any(c:c eq '${categoria.replace(/'/g, "''")}')`;
+	const parametri = new URLSearchParams({ $filter: filtro, $select: 'id,body', $top: '50' });
+	const messaggi = await graphTutti<{ id: string; body?: { content?: string } }>(
+		`/users/${casella()}/mailFolders/sentitems/messages?${parametri.toString()}`
+	);
+	const sue = messaggi.filter((m) => m.body?.content?.includes(codice));
+	for (const { id } of sue) {
+		await graph('POST', `/users/${casella()}/messages/${encodeURIComponent(id)}/permanentDelete`);
+	}
+	return sue.length;
+}

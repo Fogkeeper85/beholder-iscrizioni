@@ -13,6 +13,7 @@
 <div class="intestazione">
 	<h1>Eventi</h1>
 	<a class="pulsante" href={resolve('/organizzatori/eventi/nuovo')}>Nuovo evento</a>
+	<a href={resolve('/organizzatori/guida')}>Guida per gli organizzatori</a>
 </div>
 
 {#if data.eventi.length === 0}
