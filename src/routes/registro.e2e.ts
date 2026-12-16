@@ -259,3 +259,11 @@ test('l’amministratore cancella in anticipo i dati di un’iscrizione senza po
 	const stato = await statoFinto(request);
 	expect(stato.elenchi.Iscrizioni.map((r) => r.fields.Title)).toEqual(['CONFERMA']);
 });
+
+test('la guida per gli organizzatori è nell’app', async ({ page }) => {
+	await entraCome(page, 'orga');
+	await page.getByRole('link', { name: 'Guida per gli organizzatori' }).click();
+	await expect(page.getByRole('heading', { name: 'Guida', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: "L'app sul telefono" })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Gestire le iscrizioni' })).toBeVisible();
+});

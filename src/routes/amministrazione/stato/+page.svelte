@@ -4,6 +4,22 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+
+	/**
+	 * Azione in corso: il pulsante resta disattivato finché non arriva la risposta, così un
+	 * doppio clic non lancia un secondo giro che nasconde l'esito del primo.
+	 */
+	let inCorso = $state<'verifica' | 'giro' | null>(null);
+
+	function inviaUnaVolta(azione: 'verifica' | 'giro') {
+		return () => {
+			inCorso = azione;
+			return async ({ update }: { update: () => Promise<void> }) => {
+				await update();
+				inCorso = null;
+			};
+		};
+	}
 	const problemi = $derived(
 		data.verifica
 			? Object.keys(data.verifica.mancanti).length +
@@ -69,8 +85,10 @@
 			</ul>
 		</div>
 	{/if}
-	<form method="POST" action="?/verifica" use:enhance>
-		<button type="submit" class="secondario">Ripeti la verifica</button>
+	<form method="POST" action="?/verifica" use:enhance={inviaUnaVolta('verifica')}>
+		<button type="submit" class="secondario" disabled={inCorso !== null}>
+			{inCorso === 'verifica' ? 'Verifica in corso…' : 'Ripeti la verifica'}
+		</button>
 	</form>
 </div>
 
@@ -106,7 +124,9 @@
 			</div>
 		{/if}
 	{/if}
-	<form method="POST" action="?/giro" use:enhance>
-		<button type="submit" class="secondario">Esegui adesso un giro</button>
+	<form method="POST" action="?/giro" use:enhance={inviaUnaVolta('giro')}>
+		<button type="submit" class="secondario" disabled={inCorso !== null}>
+			{inCorso === 'giro' ? 'Giro in corso…' : 'Esegui adesso un giro'}
+		</button>
 	</form>
 </div>

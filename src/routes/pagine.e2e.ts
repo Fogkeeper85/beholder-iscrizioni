@@ -31,8 +31,22 @@ test('la pagina della privacy esiste', async ({ page }) => {
 test('il manifest e il robots.txt sono serviti', async ({ request }) => {
 	const manifest = await request.get('/manifest.webmanifest');
 	expect(manifest.status()).toBe(200);
-	const contenuto = (await manifest.json()) as { short_name: string };
+	const contenuto = (await manifest.json()) as {
+		short_name: string;
+		start_url: string;
+		display: string;
+		icons: { src: string; sizes: string }[];
+	};
 	expect(contenuto.short_name).toBe('Beholder');
+	// Installabile dal menu del browser (F3.5): si apre sugli eventi, a tutto schermo
+	expect(contenuto.start_url).toBe('/organizzatori');
+	expect(contenuto.display).toBe('standalone');
+	expect(contenuto.icons.map((i) => i.sizes)).toEqual(
+		expect.arrayContaining(['192x192', '512x512'])
+	);
+	for (const icona of contenuto.icons) {
+		expect((await request.get(icona.src)).headers()['content-type']).toBe('image/png');
+	}
 	const robots = await request.get('/robots.txt');
 	expect(await robots.text()).toContain('Disallow: /');
 });
