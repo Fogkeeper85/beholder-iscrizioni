@@ -72,6 +72,26 @@
 	</p>
 </div>
 
+<div class="foglio iscrizioni">
+	<h2>Iscrizioni</h2>
+	<p>
+		<strong>{data.contatori.occupati}</strong>
+		{data.contatori.occupati === 1 ? 'posto occupato' : 'posti occupati'} su {data.evento.postiMax} ·
+		{data.contatori.listaAttesa} in lista d'attesa · {data.contatori.inAttesa} da confermare{data
+			.contatori.daVerificare
+			? ` · ${data.contatori.daVerificare} da verificare`
+			: ''}
+	</p>
+	<p>
+		<a
+			class="pulsante"
+			href={resolve('/organizzatori/eventi/[id]/iscrizioni', { id: data.evento.id })}
+		>
+			Apri il registro
+		</a>
+	</p>
+</div>
+
 <div class="foglio qr">
 	<h2>QR code per il volantino</h2>
 	<img

@@ -659,3 +659,32 @@ export function riepilogoDi(
 	}
 	return voci;
 }
+
+export interface VoceScheda extends VoceRiepilogo {
+	/** Colonna SharePoint da cui viene il valore. */
+	colonna: string;
+	/** Per mostrare email e telefoni come link nel registro. */
+	tipo: TipoCampo;
+}
+
+/**
+ * Scheda completa di un'iscrizione per il registro degli organizzatori: tutti i campi salvati
+ * del percorso (modulo e conferma), con etichetta neutra, valore e tipo. Le voci vuote si saltano.
+ */
+export function schedaDi(percorso: Percorso, colonne: Record<string, unknown>): VoceScheda[] {
+	const voci: VoceScheda[] = [];
+	for (const momento of ['iscrizione', 'conferma'] as const) {
+		for (const campo of campiDi(percorso, momento)) {
+			if (!campo.colonna) continue;
+			const valore = colonne[campo.colonna];
+			if (typeof valore !== 'string' || !valore.trim()) continue;
+			voci.push({
+				etichetta: campo.riepilogo ?? campo.etichetta,
+				valore: valore.trim(),
+				colonna: campo.colonna,
+				tipo: campo.tipo
+			});
+		}
+	}
+	return voci;
+}

@@ -168,9 +168,22 @@ export function trovaDoppione(
 	);
 }
 
-/** Posti occupati: le iscrizioni confermate. */
+/**
+ * Tiene un posto: le confermate e quelle "Da verificare" che erano già confermate (hanno la data
+ * di conferma). Così mentre un organizzatore controlla un'iscrizione il suo posto non va ad
+ * altri; "Da verificare" si può segnare solo da "Confermata" o "In attesa di conferma" (vedi
+ * registro.ts), quindi la data di conferma basta a distinguere i due casi.
+ */
+export function occupaPosto(iscrizione: Iscrizione): boolean {
+	return (
+		iscrizione.stato === 'Confermata' ||
+		(iscrizione.stato === 'Da verificare' && iscrizione.dataConferma !== null)
+	);
+}
+
+/** Posti occupati (vedi `occupaPosto`). */
 export function postiOccupati(iscrizioni: readonly Iscrizione[]): number {
-	return iscrizioni.filter((i) => i.stato === 'Confermata').length;
+	return iscrizioni.filter(occupaPosto).length;
 }
 
 export interface NuovaIscrizione {

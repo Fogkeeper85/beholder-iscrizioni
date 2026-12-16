@@ -1,6 +1,8 @@
 import { conElenchi } from '#lib/server/errori.ts';
 import { cambiaStato, evento, PASSAGGI } from '#lib/server/eventi/eventi.ts';
 import { STATI_EVENTO, type StatoEvento } from '#lib/server/elenchi/colonne.ts';
+import { iscrizioniEvento } from '#lib/server/iscrizioni/iscrizioni.ts';
+import { contatori } from '#lib/server/iscrizioni/registro.ts';
 import { linkEvento } from '#lib/server/qr.ts';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -8,10 +10,12 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ params, url }) => {
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
 	if (!trovato) error(404, 'Evento non trovato.');
+	const iscrizioni = await conElenchi(() => iscrizioniEvento(trovato.id), 'leggere le iscrizioni');
 	return {
 		evento: trovato,
 		passaggi: PASSAGGI[trovato.stato],
-		link: linkEvento(trovato.slug, url.origin)
+		link: linkEvento(trovato.slug, url.origin),
+		contatori: contatori(iscrizioni)
 	};
 };
 
