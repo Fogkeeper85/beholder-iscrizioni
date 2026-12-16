@@ -1,0 +1,132 @@
+import {
+	azzeraFinto,
+	creaRigaFinta,
+	entraCome,
+	eventoAperto,
+	expect,
+	nascitaPerEta,
+	statoFinto,
+	test
+} from '../test/e2e';
+
+/** Registro delle iscrizioni per gli organizzatori (F3.1-F3.2). */
+
+test.beforeEach(async ({ request }) => {
+	await azzeraFinto(request);
+});
+
+test('il registro mostra, filtra e gestisce le iscrizioni', async ({ page, request }) => {
+	const id = await creaRigaFinta(request, 'Eventi', eventoAperto('registro', { PostiMax: 1 }));
+	await creaRigaFinta(request, 'Iscrizioni', {
+		Title: 'LEOROSSI',
+		EventoLookupId: id,
+		Stato: 'Confermata',
+		Percorso: 'A genitore',
+		NomePartecipante: 'Leo',
+		CognomePartecipante: 'Rossi',
+		DataNascita: `${nascitaPerEta(10)}T12:00:00Z`,
+		NomeGenitore: 'Anna',
+		CognomeGenitore: 'Rossi',
+		EmailGenitore: 'anna@esempio.it',
+		CellGenitore: '333 1234567',
+		DataIscrizione: '2026-12-10T10:00:00Z',
+		DataConferma: '2026-12-10T11:00:00Z'
+	});
+	await creaRigaFinta(request, 'Iscrizioni', {
+		Title: 'MARCOBIA',
+		EventoLookupId: id,
+		Stato: "Lista d'attesa",
+		Percorso: 'D adulto',
+		NomePartecipante: 'Marco',
+		CognomePartecipante: 'Bianchi',
+		DataNascita: `${nascitaPerEta(30)}T12:00:00Z`,
+		EmailRagazzo: 'marco@esempio.it',
+		DataIscrizione: '2026-12-11T10:00:00Z',
+		DataConferma: '2026-12-11T11:00:00Z'
+	});
+	await creaRigaFinta(request, 'Iscrizioni', {
+		Title: 'GIULIAVE',
+		EventoLookupId: id,
+		Stato: 'In attesa di conferma',
+		Percorso: 'B ragazzo 14-17',
+		NomePartecipante: 'Giulia',
+		CognomePartecipante: 'Verdi',
+		DataNascita: `${nascitaPerEta(15)}T12:00:00Z`,
+		NomeGenitore: 'Paola',
+		CognomeGenitore: 'Verdi',
+		EmailGenitore: 'paola@esempio.it',
+		DataIscrizione: '2026-12-12T10:00:00Z'
+	});
+
+	await entraCome(page, 'orga');
+	await page.goto(`/organizzatori/eventi/${id}`);
+	await expect(page.getByText("1 in lista d'attesa · 1 da confermare")).toBeVisible();
+	await page.getByRole('link', { name: 'Apri il registro' }).click();
+
+	// Elenco: confermate, poi lista d'attesa con la posizione, poi da confermare
+	await expect(page.getByRole('heading', { name: 'Iscrizioni', level: 1 })).toBeVisible();
+	await expect(page.getByText('posto occupato su 1')).toBeVisible();
+	const nomi = page.locator('.registro .nome');
+	await expect(nomi).toHaveText(['Leo Rossi', 'Marco Bianchi', 'Giulia Verdi']);
+	await expect(page.getByText("Lista d'attesa n. 1")).toBeVisible();
+	await expect(
+		page.getByText('10 anni · iscritto da un genitore · genitore: Anna Rossi')
+	).toBeVisible();
+
+	// Filtro per stato e ricerca (anche per nome del genitore)
+	await page.getByRole('link', { name: "Lista d'attesa (1)" }).click();
+	await expect(nomi).toHaveText(['Marco Bianchi']);
+	await page.getByRole('link', { name: 'Tutte (3)' }).click();
+	await page.getByLabel('Cerca per nome, genitore o codice').fill('paola');
+	await expect(nomi).toHaveText(['Giulia Verdi']);
+	await page.getByLabel('Cerca per nome, genitore o codice').fill('');
+
+	// Dettaglio: dati del modulo, contatti cliccabili, note
+	await page.getByRole('link', { name: /Leo Rossi/ }).click();
+	await expect(page.getByRole('heading', { name: 'Leo Rossi' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'anna@esempio.it' })).toHaveAttribute(
+		'href',
+		'mailto:anna@esempio.it'
+	);
+	await expect(page.getByRole('link', { name: '333 1234567' })).toHaveAttribute(
+		'href',
+		'tel:3331234567'
+	);
+	await page.getByLabel('Note per gli organizzatori').fill('Telefonato alla mamma.');
+	await page.getByRole('button', { name: 'Salva le note' }).click();
+	await expect(page.getByText('Note salvate.')).toBeVisible();
+	await expect(page.getByLabel('Note per gli organizzatori')).toHaveValue('Telefonato alla mamma.');
+
+	// Da verificare e ritorno: il posto resta suo
+	await page.getByRole('button', { name: 'Segna da verificare' }).click();
+	await expect(page.getByText('Iscrizione segnata da verificare.')).toBeVisible();
+	await expect(page.locator('.stato')).toHaveText('Da verificare');
+	await page.getByRole('button', { name: 'Verifica fatta' }).click();
+	await expect(page.locator('.stato')).toHaveText('Confermata');
+
+	// Annullare: serve la casella; il primo in lista d'attesa entra e riceve l'email
+	await page.getByLabel("Sì, annulla l'iscrizione di Leo Rossi").check();
+	await page.getByRole('button', { name: "Annulla l'iscrizione" }).click();
+	await expect(
+		page.getByText("Iscrizione annullata. Dalla lista d'attesa è entrato: Marco Bianchi")
+	).toBeVisible();
+	await expect(page.locator('.stato')).toHaveText('Annullata');
+	await expect(page.getByRole('button', { name: "Annulla l'iscrizione" })).toHaveCount(0);
+
+	const stato = await statoFinto(request);
+	const riga = (codice: string) =>
+		stato.elenchi.Iscrizioni.find((r) => r.fields.Title === codice)?.fields;
+	expect(riga('LEOROSSI')).toMatchObject({
+		Stato: 'Annullata',
+		Note: 'Telefonato alla mamma.',
+		OperatoreModifica: 'Orga Finta'
+	});
+	expect(riga('MARCOBIA')).toMatchObject({ Stato: 'Confermata', OperatoreModifica: 'automatico' });
+	expect(stato.posta.map((p) => p.a)).toEqual([['marco@esempio.it']]);
+});
+
+test('il registro è riservato agli organizzatori', async ({ request }) => {
+	const risposta = await request.get('/organizzatori/eventi/1/iscrizioni', { maxRedirects: 0 });
+	expect(risposta.status()).toBe(303);
+	expect(risposta.headers()['location']).toContain('/accesso');
+});
