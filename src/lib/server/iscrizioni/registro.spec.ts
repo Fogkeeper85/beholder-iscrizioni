@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 const PORTA = 4811;
 
 import { schedaDi } from '#lib/modulo/campi.ts';
+import { azzeraAvvisi } from '../avvisi';
 import { avviaFintoGraph, statoIniziale, type FintoGraph } from '../graph/finto-graph';
 import { creaRiga } from '../elenchi/elenchi';
 import { ELENCHI } from '../elenchi/colonne';
@@ -34,7 +35,11 @@ beforeEach(() => {
 	finto.stato.elenchi = statoIniziale().elenchi;
 	finto.stato.posta = [];
 	finto.stato.erroriInvio = [];
+	azzeraAvvisi();
 });
+
+/** Chi annulla scrive il proprio nome: va nell'email. */
+const MARIO = { annullataDa: 'Mario' };
 
 async function eventoDiProva(posti: number, inizio = '2099-03-06T13:30:00Z'): Promise<Evento> {
 	return eventoDaRiga(
@@ -154,31 +159,84 @@ describe('annullare', () => {
 			EmailGenitore: 'uno@esempio.it'
 		});
 
-		const esito = await eseguiAzione(evento, id, 'annulla', 'Orga Finta');
+		const esito = await eseguiAzione(evento, id, 'annulla', 'Orga Finta', MARIO);
 
-		expect(esito).toMatchObject({ esito: 'fatto', promosse: ['ATTESA01'] });
+		expect(esito).toMatchObject({
+			esito: 'fatto',
+			promosse: ['ATTESA01'],
+			avvisati: ['anna@esempio.it']
+		});
 		expect(riga('CONFERMA')).toMatchObject({ Stato: 'Annullata', OperatoreModifica: 'Orga Finta' });
 		expect(riga('ATTESA01')).toMatchObject({
 			Stato: 'Confermata',
 			OperatoreModifica: 'automatico'
 		});
 		expect(riga('ATTESA02')?.Stato).toBe("Lista d'attesa");
-		expect(finto.stato.posta.map((p) => p.a)).toEqual([['uno@esempio.it']]);
+		// Prima l'avviso a chi è stato annullato, poi l'email a chi entra
+		expect(finto.stato.posta.map((p) => p.a)).toEqual([['anna@esempio.it'], ['uno@esempio.it']]);
 	});
 
-	it('una in lista d’attesa: nessuno si muove, nessuna email', async () => {
+	it('una in lista d’attesa: nessuno si muove, parte solo l’avviso', async () => {
 		const evento = await eventoDiProva(1);
 		await iscrizione(evento, 'CONFERMA', CONFERMATA);
 		const id = await iscrizione(evento, 'ATTESA01', {
 			Stato: "Lista d'attesa",
 			DataConferma: '2026-12-12T10:00:00Z'
 		});
-		expect(await eseguiAzione(evento, id, 'annulla', 'Orga Finta')).toMatchObject({
+		expect(await eseguiAzione(evento, id, 'annulla', 'Orga Finta', MARIO)).toMatchObject({
 			esito: 'fatto',
 			promosse: []
 		});
 		expect(riga('ATTESA01')?.Stato).toBe('Annullata');
-		expect(finto.stato.posta).toEqual([]);
+		expect(finto.stato.posta.map((p) => p.oggetto)).toEqual([
+			'Iscrizione annullata: Leo a Duemiglia di Ruolo'
+		]);
+	});
+
+	it('l’email dice da chi è stata annullata; percorso B anche al ragazzo', async () => {
+		const evento = await eventoDiProva(2);
+		const id = await iscrizione(evento, 'GIULIAVE', {
+			...CONFERMATA,
+			Percorso: 'B ragazzo 14-17',
+			NomePartecipante: 'Giulia',
+			CognomePartecipante: 'Verdi',
+			NomeGenitore: 'Paola',
+			EmailGenitore: 'paola@esempio.it',
+			EmailRagazzo: 'giulia@esempio.it'
+		});
+		await eseguiAzione(evento, id, 'annulla', 'Orga Finta', { annullataDa: '  Mario   Rossi ' });
+		const [email] = finto.stato.posta;
+		expect(email.a).toEqual(['paola@esempio.it', 'giulia@esempio.it']);
+		expect(email.oggetto).toBe('Iscrizione annullata: Giulia a Duemiglia di Ruolo');
+		expect(email.html).toContain('Ciao Paola e Giulia,');
+		expect(email.html).toContain("l'iscrizione di Giulia Verdi a «Duemiglia di Ruolo»");
+		expect(email.html).toContain('è stata annullata da Mario Rossi, a nome degli organizzatori');
+		expect(email.html).toContain('GIULIAVE');
+		expect(email.categorie).toEqual(['Beholder: duemiglia-2027']);
+		// Nella riga resta l'account di chi ha annullato
+		expect(riga('GIULIAVE')?.OperatoreModifica).toBe('Orga Finta');
+	});
+
+	it('senza il nome di chi annulla non si annulla', async () => {
+		const evento = await eventoDiProva(1);
+		const id = await iscrizione(evento, 'CONFERMA', CONFERMATA);
+		await expect(
+			eseguiAzione(evento, id, 'annulla', 'Orga Finta', { annullataDa: '   ' })
+		).rejects.toThrow('serve il nome');
+		expect(riga('CONFERMA')?.Stato).toBe('Confermata');
+	});
+
+	it('se l’email non parte, l’iscrizione resta annullata e arriva l’avviso a info@', async () => {
+		const evento = await eventoDiProva(1);
+		const id = await iscrizione(evento, 'CONFERMA', CONFERMATA);
+		finto.stato.erroriInvio = [400];
+		expect(await eseguiAzione(evento, id, 'annulla', 'Orga Finta', MARIO)).toMatchObject({
+			esito: 'fatto',
+			avvisati: []
+		});
+		expect(riga('CONFERMA')?.Stato).toBe('Annullata');
+		expect(finto.stato.posta.map((p) => p.a)).toEqual([['info@finto.test']]);
+		expect(finto.stato.posta[0].html).toContain('Email di annullamento per CONFERMA');
 	});
 
 	it('a evento iniziato non fa risalire nessuno', async () => {
@@ -188,7 +246,7 @@ describe('annullare', () => {
 			Stato: "Lista d'attesa",
 			DataConferma: '2026-12-12T10:00:00Z'
 		});
-		expect(await eseguiAzione(evento, id, 'annulla', 'Orga Finta')).toMatchObject({
+		expect(await eseguiAzione(evento, id, 'annulla', 'Orga Finta', MARIO)).toMatchObject({
 			esito: 'fatto',
 			promosse: []
 		});
@@ -200,11 +258,11 @@ describe('annullare', () => {
 		const altro = await eventoDiProva(1);
 		const annullata = await iscrizione(evento, 'ANNULLAT', { Stato: 'Annullata' });
 		const diAltro = await iscrizione(altro, 'ALTROEVE', CONFERMATA);
-		expect(await eseguiAzione(evento, annullata, 'annulla', 'Orga Finta')).toEqual({
+		expect(await eseguiAzione(evento, annullata, 'annulla', 'Orga Finta', MARIO)).toEqual({
 			esito: 'non ammessa',
 			stato: 'Annullata'
 		});
-		expect(await eseguiAzione(evento, diAltro, 'annulla', 'Orga Finta')).toEqual({
+		expect(await eseguiAzione(evento, diAltro, 'annulla', 'Orga Finta', MARIO)).toEqual({
 			esito: 'non trovata'
 		});
 		expect(riga('ALTROEVE')?.Stato).toBe('Confermata');
@@ -262,7 +320,7 @@ describe('da verificare', () => {
 			Stato: "Lista d'attesa",
 			DataConferma: '2026-12-12T10:00:00Z'
 		});
-		expect(await eseguiAzione(evento, id, 'annulla', 'Orga Finta')).toMatchObject({
+		expect(await eseguiAzione(evento, id, 'annulla', 'Orga Finta', MARIO)).toMatchObject({
 			promosse: ['ATTESA01']
 		});
 	});
