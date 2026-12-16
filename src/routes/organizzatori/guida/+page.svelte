@@ -87,6 +87,22 @@
 </div>
 
 <div class="foglio">
+	<h2>I tavoli</h2>
+	<p>
+		Nella pagina dell'evento premi <strong>Tavoli</strong>. Crea i tavoli con nome, master, posti e
+		fascia d'età, poi premi <strong>Assegna per età chi non ha un tavolo</strong>: l'app mette
+		ognuno al primo tavolo della sua età con posti liberi, partendo dal più giovane. Chi è già
+		seduto resta dov'è.
+	</p>
+	<p>
+		Per correggere a mano scegli il tavolo accanto al nome e premi <strong>Sposta</strong>; su un
+		tavolo pieno non si può spostare nessuno. Un tavolo senza fascia d'età accoglie chi non trova
+		posto altrove. <strong>Liste per tavolo</strong> prepara le liste da stampare, una per pagina, senza
+		numeri di telefono. Il tavolo si comunica solo all'ingresso.
+	</p>
+</div>
+
+<div class="foglio">
 	<h2>Il giorno dell'evento</h2>
 	<p>
 		Nella pagina dell'evento premi <strong>Presenze</strong>: c'è chi ha il posto, in ordine di
