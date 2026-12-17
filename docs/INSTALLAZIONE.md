@@ -57,10 +57,12 @@ Tutto sta in `/volume1/docker/beholder` (creata in F0.6):
 
 Con il pacchetto Text Editor di DSM (o con Blocco note sul PC, salvando con il nome tra
 virgolette `"app.env"`, tipo "Tutti i file"), crea `app.env` in `docker/beholder` con le
-quattro righe di `app.env.example` compilate:
+cinque righe di `app.env.example` compilate:
 
 - `ENTRA_TENANT_ID` e `ENTRA_CLIENT_ID`: dal cruscotto ("Dati di configurazione");
 - `ENTRA_CLIENT_SECRET`: il segreto "NAS beholder" dal gestore di password;
+- `ENTRA_SEGRETO_SCADENZA`: la scadenza di quel segreto come la mostra Entra, scritta
+  AAAA-MM-GG (per "NAS beholder": `2028-12-08`);
 - `SESSIONE_SEGRETO`: una stringa casuale lunga, nuova, generata dal gestore di password.
 
 Se il file è stato scritto sul PC, cancellane la copia dal PC dopo il caricamento.
@@ -150,6 +152,23 @@ variabili), Claude fornisce il file completo, già con la versione giusta: si ca
 quello vecchio con File Station prima di "Arresta → Crea". Per tornare indietro si rimette la
 versione precedente e si ripete il passo 2: non c'è un database da migrare.
 
+## Rinnovare il segreto client (F5.2)
+
+Il segreto "NAS beholder" scade l'08/12/2028. Quando scade, l'app non legge più gli elenchi, non
+manda email e gli organizzatori non entrano. Da 60 giorni prima la pagina **Stato** lo segnala e
+arriva un avviso a info@ (il primo giorno, poi ogni settimana, poi ogni giorno nell'ultima
+settimana), purché `ENTRA_SEGRETO_SCADENZA` sia impostata nell'`app.env`. Per rinnovarlo:
+
+1. Interfaccia di amministrazione di Entra → **Registrazioni app** → **Iscrizioni Beholder** →
+   **Certificati e segreti** → **Nuovo segreto client**, scadenza 24 mesi. Copia subito il valore
+   nel gestore di password: Entra lo mostra solo al momento della creazione.
+2. Con Text Editor apri `docker/beholder/app.env`: il valore nuovo in `ENTRA_CLIENT_SECRET`, la
+   sua scadenza in `ENTRA_SEGRETO_SCADENZA`; salva.
+3. Container Manager → **Progetto** → `beholder` → **Arresta**, poi **Crea**.
+4. **Verifica**: nella pagina Stato la nuova data, e un'operazione che legge gli elenchi (per
+   esempio il registro di un evento) funziona.
+5. Solo dopo la verifica, in Entra cancella il segreto vecchio e aggiorna la data nel cruscotto.
+
 ## Indirizzo di facciata (F2.7)
 
 Tailscale Funnel accetta solo nomi `*.ts.net`. Per scrivere `https://iscrizioni.amicidelbeholder.it`
@@ -215,10 +234,10 @@ Per passare un'installazione esistente (una volta sola, insieme all'aggiornament
 
 | Messaggio nel log dell'app                                                          | Cosa fare                                                                                                            |
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `Variabili del tenant non impostate: …`                                             | Controlla `app.env`: le quattro righe devono avere un valore                                                         |
+| `Variabili del tenant non impostate: …`                                             | Controlla `app.env`: le righe del tenant devono avere un valore                                                      |
 | `In "Eventi" mancano le colonne: …`                                                 | Crea le colonne in SharePoint (vedi § 4.2 delle istruzioni) e usa "Ripeti la verifica" in Stato                      |
 | `Elenco "…" non raggiungibile: 401 …` o `403 …`                                     | Segreto scaduto o permesso `Sites.Selected` mancante sul sito: vedi F0.3 e F0.4 nel cruscotto                        |
-| `Token Graph rifiutato (…)`                                                         | `ENTRA_CLIENT_SECRET` sbagliato o scaduto (scadenza 08/12/2028)                                                      |
+| `Token Graph rifiutato (…)`                                                         | `ENTRA_CLIENT_SECRET` sbagliato o scaduto (scadenza 08/12/2028): vedi "Rinnovare il segreto client"                  |
 | Accesso: "Microsoft non ha confermato l'accesso"                                    | URI di reindirizzamento diverso da quello registrato in Entra, oppure segreto errato                                 |
 | Accesso: "Il tuo account non ha un ruolo in questa app"                             | Assegnare l'utente a un ruolo nell'applicazione aziendale "Iscrizioni Beholder" (Utenti e gruppi)                    |
 | Accesso: pagina Microsoft "non hai accesso" con un account diverso da quello atteso | Il telefono usa da solo l'account Microsoft già collegato: assegnare il ruolo a quell'account (09/12/2026)           |

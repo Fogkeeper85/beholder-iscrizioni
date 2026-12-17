@@ -1,7 +1,7 @@
 /**
  * Avvisi interni a info@amicidelbeholder.it (§ 6.2, punto 5): link con codice inesistente o
- * già usato, email non partite, problemi degli elenchi e del pianificatore. Contengono solo
- * codici, id e codici di errore, mai dati delle persone.
+ * già usato, email non partite, problemi degli elenchi e del pianificatore, segreto client in
+ * scadenza (F5.2). Contengono solo codici, id e codici di errore, mai dati delle persone.
  *
  * Per non intasare la casella, ogni tipo di avviso parte al massimo una volta ogni 15 minuti:
  * il primo subito, quelli successivi raccolti in un'unica email alla fine della finestra.
@@ -11,13 +11,14 @@ import { CASELLA_MITTENTE } from '$app/env/private';
 import { inviaEmail } from './email/invio';
 import { esc } from './email/testi';
 
-export type TipoAvviso = 'codice' | 'email' | 'elenchi' | 'pianificatore';
+export type TipoAvviso = 'codice' | 'email' | 'elenchi' | 'pianificatore' | 'segreto';
 
 const TITOLI: Record<TipoAvviso, string> = {
 	codice: 'link di conferma non validi',
 	email: 'email non partite',
 	elenchi: 'problemi con gli elenchi SharePoint',
-	pianificatore: 'problemi del pianificatore'
+	pianificatore: 'problemi del pianificatore',
+	segreto: "segreto dell'app da rinnovare"
 };
 
 export const FINESTRA_AVVISI_MS = 15 * 60 * 1000;

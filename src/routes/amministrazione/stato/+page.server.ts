@@ -1,6 +1,8 @@
 import { VERSIONE_APP } from '$app/env/private';
 import { configurazioneMancante } from '#lib/server/configurazione.ts';
 import { ultimaVerifica, verificaColonne } from '#lib/server/elenchi/verifica.ts';
+import { quandoScade, statoSegretoConfigurato } from '#lib/server/segreto.ts';
+import { SOGLIE } from '#lib/server/configurazione.ts';
 import {
 	attesaFinoAlGiro,
 	eseguiGiro,
@@ -10,9 +12,11 @@ import { error } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => {
+	const segreto = statoSegretoConfigurato();
 	return {
 		versione: VERSIONE_APP,
 		mancanti: configurazioneMancante(),
+		segreto: { ...segreto, quando: quandoScade(segreto), soglia: SOGLIE.avvisoSegretoGiorni },
 		verifica: ultimaVerifica(),
 		giro: ultimoGiro(),
 		prossimoGiro: new Date(Date.now() + attesaFinoAlGiro())

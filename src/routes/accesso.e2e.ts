@@ -32,6 +32,7 @@ test('l’amministratore vede la pagina di stato con le colonne verificate', asy
 	await page.getByRole('link', { name: 'Stato' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText("Stato dell'app");
 	await expect(page.getByText('Tutte le variabili del tenant sono impostate.')).toBeVisible();
+	await expect(page.getByText(/Il segreto scade il 31\/12\/2099, tra \d+ giorni\./)).toBeVisible();
 	await page.getByRole('button', { name: 'Ripeti la verifica' }).click();
 	await expect(page.getByText('Tutte le colonne e le scelte ci sono')).toBeVisible();
 });

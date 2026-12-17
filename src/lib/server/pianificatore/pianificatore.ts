@@ -9,6 +9,7 @@
  * 3. 30 giorni dopo DataFine: cancellazione delle righe di "Iscrizioni" e delle email con la
  *    categoria dell'evento in "Posta inviata", poi evento "Archiviato".
  * Per gli eventi già archiviati: se hanno ancora iscrizioni, si cancellano con le email.
+ * Dopo il giro, il controllo della scadenza del segreto client (F5.2, `segreto.ts`).
  *
  * Soglie in `configurazione.ts`. Nei log solo numeri, codici e id: nessun dato personale.
  */
@@ -24,6 +25,7 @@ import { destinatarioLink, iscrizioniEvento, type Iscrizione } from '../iscrizio
 import { archiviaEvento, ripulisciArchiviato } from '../iscrizioni/archiviazione';
 import { linkConferma } from '../iscrizioni/nuova';
 import { inSequenza } from '../iscrizioni/sequenza';
+import { controllaSegreto } from '../segreto';
 
 const GIORNO_MS = 24 * 60 * 60 * 1000;
 
@@ -282,6 +284,7 @@ export function eseguiGiro(): Promise<EsitoGiro> {
 			if (esito.errori.length > 0) {
 				await avvisa('pianificatore', descriviGiro(esito).replace('[pianificatore] ', ''));
 			}
+			await controllaSegreto();
 			return esito;
 		})
 		.finally(() => {
