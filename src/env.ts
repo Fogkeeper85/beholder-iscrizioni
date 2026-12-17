@@ -41,6 +41,12 @@ export const variables = defineEnvVars({
 	ENTRA_CLIENT_ID: { schema: testo },
 	/** Segreto client dell'app registrata: solo nel `.env` sul NAS. */
 	ENTRA_CLIENT_SECRET: { schema: testo },
+	/**
+	 * Data di scadenza del segreto client, "AAAA-MM-GG" (F5.2): sta nell'`app.env` accanto al
+	 * segreto e si aggiorna a ogni rinnovo. Non è segreta. Una data scritta male non blocca
+	 * l'avvio: la pagina di stato la segnala.
+	 */
+	ENTRA_SEGRETO_SCADENZA: { schema: testo },
 	/** Chiave con cui l'app firma il cookie di sessione degli organizzatori. */
 	SESSIONE_SEGRETO: { schema: testo },
 	/**

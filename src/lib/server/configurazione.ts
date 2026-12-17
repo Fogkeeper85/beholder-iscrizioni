@@ -41,7 +41,9 @@ export const SOGLIE = {
 	/** Durata massima della sessione di un organizzatore, in ore. */
 	sessioneOre: 24,
 	/** Lunghezza del codice iscrizione (lettere maiuscole e cifre). */
-	lunghezzaCodice: 8
+	lunghezzaCodice: 8,
+	/** Giorni prima della scadenza del segreto client da cui partono gli avvisi (F5.2). */
+	avvisoSegretoGiorni: 60
 } as const;
 
 export { ELENCHI } from './elenchi/colonne';

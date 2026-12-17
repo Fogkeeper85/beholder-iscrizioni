@@ -22,6 +22,7 @@ const app = spawn('npm', ['run', 'preview'], {
 		ENTRA_TENANT_ID: 'tenant-finto',
 		ENTRA_CLIENT_ID: 'client-finto',
 		ENTRA_CLIENT_SECRET: 'segreto-finto',
+		ENTRA_SEGRETO_SCADENZA: '2099-12-31',
 		SESSIONE_SEGRETO: 'sessione-finta-solo-per-i-test',
 		SHAREPOINT_SITO: 'finto.sharepoint.com:/sites/TanadelBeholder',
 		CASELLA_MITTENTE: 'info@finto.test'

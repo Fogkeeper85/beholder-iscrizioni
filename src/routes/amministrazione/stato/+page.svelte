@@ -52,6 +52,48 @@
 </div>
 
 <div class="foglio">
+	<h2>Segreto dell'app in Entra</h2>
+	{#if data.segreto.livello === 'non impostata'}
+		<div class="messaggio errore">
+			<p>
+				La data di scadenza del segreto non è impostata: aggiungi nel file <code>app.env</code> del
+				NAS la riga <code>ENTRA_SEGRETO_SCADENZA=AAAA-MM-GG</code> con la data che mostra Entra, poi Arresta
+				→ Crea.
+			</p>
+		</div>
+	{:else if data.segreto.livello === 'non valida'}
+		<div class="messaggio errore">
+			<p>
+				La data in <code>ENTRA_SEGRETO_SCADENZA</code> non è valida: va scritta AAAA-MM-GG, per esempio
+				2028-12-08.
+			</p>
+		</div>
+	{:else if data.segreto.livello === 'lontana'}
+		<p class="messaggio ok">
+			Il segreto {data.segreto.quando}. Da {data.segreto.soglia} giorni prima questa pagina lo segnala
+			e arriva un avviso a info@.
+		</p>
+	{:else}
+		<div class="messaggio errore">
+			<p>Il segreto {data.segreto.quando}: va rinnovato.</p>
+			<ol>
+				<li>
+					Entra → Registrazioni app → Iscrizioni Beholder → Certificati e segreti → nuovo segreto
+					client.
+				</li>
+				<li>
+					Nel file <code>app.env</code> del NAS: il segreto nuovo in
+					<code>ENTRA_CLIENT_SECRET</code>
+					e la sua scadenza in <code>ENTRA_SEGRETO_SCADENZA</code>.
+				</li>
+				<li>Container Manager → progetto beholder → Arresta → Crea.</li>
+				<li>Il segreto vecchio si cancella in Entra solo dopo aver visto l'app funzionare.</li>
+			</ol>
+		</div>
+	{/if}
+</div>
+
+<div class="foglio">
 	<h2>Colonne degli elenchi SharePoint</h2>
 	{#if form?.verificata}
 		<p class="messaggio ok">Verifica ripetuta adesso.</p>
