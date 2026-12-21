@@ -20,7 +20,8 @@ import {
 import { iscrizioniEvento, postiOccupati } from '#lib/server/iscrizioni/iscrizioni.ts';
 import { registraIscrizione } from '#lib/server/iscrizioni/nuova.ts';
 import { indirizzoClient, limiteIscrizioni } from '#lib/server/limitazione.ts';
-import { error, fail, redirect } from '@sveltejs/kit';
+import { aPaginaIniziale } from '#lib/server/rimandi.ts';
+import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -30,10 +31,14 @@ import type { Actions, PageServerLoad } from './$types';
  * Il percorso non arriva mai dal browser: al passo 2 si ricalcola dai dati del passo 1.
  */
 
+/**
+ * L'evento dell'indirizzo; se non c'è (indirizzo cambiato, evento cancellato), è ancora in bozza
+ * o è archiviato, si torna alla pagina iniziale con un avviso invece di un errore 404.
+ */
 async function caricaEvento(slug: string): Promise<Evento> {
 	const trovato = await conElenchi(() => eventoPerSlug(slug), "leggere l'evento");
 	if (!trovato || trovato.stato === 'Bozza' || trovato.stato === 'Archiviato') {
-		error(404, 'Evento non trovato.');
+		aPaginaIniziale('evento');
 	}
 	return trovato;
 }

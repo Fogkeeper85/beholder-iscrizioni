@@ -5,12 +5,13 @@ import { archiviaEvento } from '#lib/server/iscrizioni/archiviazione.ts';
 import { iscrizioniEvento } from '#lib/server/iscrizioni/iscrizioni.ts';
 import { contatori } from '#lib/server/iscrizioni/registro.ts';
 import { linkEvento } from '#lib/server/qr.ts';
+import { aEventiOrganizzatori } from '#lib/server/rimandi.ts';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, url }) => {
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
-	if (!trovato) error(404, 'Evento non trovato.');
+	if (!trovato) aEventiOrganizzatori('evento');
 	const iscrizioni = await conElenchi(() => iscrizioniEvento(trovato.id), 'leggere le iscrizioni');
 	return {
 		evento: trovato,
@@ -41,7 +42,7 @@ export const actions: Actions = {
 			return fail(403, { messaggio: "Solo l'amministratore può archiviare un evento." });
 		}
 		const attuale = await conElenchi(() => evento(params.id), "leggere l'evento");
-		if (!attuale) error(404, 'Evento non trovato.');
+		if (!attuale) aEventiOrganizzatori('evento');
 		if (!PASSAGGI[attuale.stato].includes(nuovo)) {
 			return fail(400, { messaggio: `Da "${attuale.stato}" non si può passare a "${nuovo}".` });
 		}

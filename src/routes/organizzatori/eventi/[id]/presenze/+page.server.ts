@@ -2,13 +2,14 @@ import { conElenchi } from '#lib/server/errori.ts';
 import { evento } from '#lib/server/eventi/eventi.ts';
 import { iscrizioniEvento } from '#lib/server/iscrizioni/iscrizioni.ts';
 import { segnaPresenza, vociPresenze } from '#lib/server/iscrizioni/presenze.ts';
+import { aEventiOrganizzatori } from '#lib/server/rimandi.ts';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Presenze il giorno dell'evento (F3.3). Il ruolo lo controlla il layout. */
 export const load: PageServerLoad = async ({ params }) => {
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
-	if (!trovato) error(404, 'Evento non trovato.');
+	if (!trovato) aEventiOrganizzatori('evento');
 	const iscrizioni = await conElenchi(() => iscrizioniEvento(trovato.id), 'leggere le iscrizioni');
 	return {
 		evento: { id: trovato.id, nome: trovato.nome },
@@ -27,7 +28,7 @@ export const actions: Actions = {
 			return fail(400, { messaggio: 'Richiesta non valida.' });
 		}
 		const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
-		if (!trovato) error(404, 'Evento non trovato.');
+		if (!trovato) aEventiOrganizzatori('evento');
 		const operatore = locals.organizzatore.nome;
 		const esito = await conElenchi(
 			() => segnaPresenza(trovato, id, valore === 'si', operatore),

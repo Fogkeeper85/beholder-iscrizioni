@@ -5,6 +5,7 @@
 	import insegnaPc from '#lib/assets/tema/insegna-pc.webp';
 	import logo from '#lib/assets/tema/logo.webp';
 	import { onMount } from 'svelte';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
@@ -15,6 +16,17 @@
 	// momento un campo riempito può essere rimesso al valore del server dall'idratazione.
 	onMount(() => {
 		document.documentElement.dataset.pronto = '';
+	});
+
+	// Con "indietro" verso una pagina che rimanda altrove (#lib/rimandi.ts: evento o iscrizione
+	// che non ci sono più) SvelteKit mostra la pagina di arrivo ma lascia nella barra l'indirizzo
+	// di partenza: lo si allinea, così ricaricare o condividere porta alla pagina vista.
+	afterNavigate(({ type }) => {
+		if (type === 'popstate' && location.href !== page.url.href) {
+			// L'indirizzo è quello della pagina appena caricata da SvelteKit, già risolto
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			void replaceState(page.url.href, page.state);
+		}
 	});
 
 	/** Voce evidenziata: la pagina stessa o una sua sottopagina. */

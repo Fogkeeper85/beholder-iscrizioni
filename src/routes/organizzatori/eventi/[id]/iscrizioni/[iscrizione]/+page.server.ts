@@ -16,6 +16,7 @@ import {
 	type Azione
 } from '#lib/server/iscrizioni/registro.ts';
 import { resolve } from '$app/paths';
+import { aEventiOrganizzatori, aRegistro } from '#lib/server/rimandi.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -29,10 +30,10 @@ const GIA_MOSTRATE = new Set(['NomePartecipante', 'CognomePartecipante', 'NomeCo
 /** Dettaglio di un'iscrizione (F3.1) con le azioni (F3.2). Il ruolo lo controlla il layout. */
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
-	if (!trovato) error(404, 'Evento non trovato.');
+	if (!trovato) aEventiOrganizzatori('evento');
 	const iscrizioni = await conElenchi(() => iscrizioniEvento(trovato.id), 'leggere le iscrizioni');
 	const i = iscrizioni.find((x) => x.id === params.iscrizione);
-	if (!i) error(404, 'Iscrizione non trovata.');
+	if (!i) aRegistro(trovato.id);
 	return {
 		evento: { id: trovato.id, nome: trovato.nome },
 		iscrizione: {
@@ -82,13 +83,13 @@ async function azione(
 ) {
 	if (!locals.organizzatore) error(403, 'Accesso riservato agli organizzatori.');
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
-	if (!trovato) error(404, 'Evento non trovato.');
+	if (!trovato) aEventiOrganizzatori('evento');
 	const operatore = locals.organizzatore.nome;
 	const esito = await conElenchi(
 		() => eseguiAzione(trovato, params.iscrizione, tipo, operatore, { annullataDa }),
 		"aggiornare l'iscrizione"
 	);
-	if (esito.esito === 'non trovata') error(404, 'Iscrizione non trovata.');
+	if (esito.esito === 'non trovata') aRegistro(params.id);
 	if (esito.esito === 'non ammessa') {
 		return fail(409, {
 			messaggio: `L'iscrizione ora è "${esito.stato}": l'azione non si può più fare. La pagina mostra lo stato aggiornato.`,
@@ -144,12 +145,12 @@ export const actions: Actions = {
 			return fail(400, { messaggio: 'Per cancellare spunta la casella.', errore: true });
 		}
 		const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
-		if (!trovato) error(404, 'Evento non trovato.');
+		if (!trovato) aEventiOrganizzatori('evento');
 		const esito = await conElenchi(
 			() => cancellaDatiIscrizione(trovato, params.iscrizione),
 			"cancellare i dati dell'iscrizione"
 		);
-		if (esito.esito === 'non trovata') error(404, 'Iscrizione non trovata.');
+		if (esito.esito === 'non trovata') aRegistro(params.id);
 		if (esito.esito === 'ha il posto') {
 			return fail(409, {
 				messaggio: 'Questa iscrizione ha il posto: prima annullala, poi puoi cancellarne i dati.',
@@ -174,12 +175,12 @@ export const actions: Actions = {
 			});
 		}
 		const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
-		if (!trovato) error(404, 'Evento non trovato.');
+		if (!trovato) aEventiOrganizzatori('evento');
 		const salvate = await conElenchi(
 			() => salvaNote(trovato, params.iscrizione, note, operatore),
 			'salvare le note'
 		);
-		if (!salvate) error(404, 'Iscrizione non trovata.');
+		if (!salvate) aRegistro(params.id);
 		return { messaggio: 'Note salvate.', errore: false };
 	}
 };

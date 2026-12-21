@@ -4,6 +4,7 @@ import {
 	type MotivoRifiuto
 } from '#lib/server/accesso/microsoft.ts';
 import { apriSessione, prelevaAccessoInCorso } from '#lib/server/accesso/sessione.ts';
+import { resolve } from '$app/paths';
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
@@ -12,10 +13,13 @@ import type { RequestHandler } from './$types';
  * scambia il codice con il token, apre la sessione e manda alla pagina richiesta.
  * In caso di problemi torna alla pagina di accesso con il motivo, senza dettagli tecnici.
  */
-export const GET: RequestHandler = async ({ cookies, url }) => {
+export const GET: RequestHandler = async ({ cookies, url, locals }) => {
 	const rifiuta = (motivo: MotivoRifiuto): never => redirect(303, `/accesso?errore=${motivo}`);
 
 	const inCorso = prelevaAccessoInCorso(cookies);
+	// Con "indietro" dopo l'accesso il browser ripassa da Microsoft e torna qui con un accesso già
+	// usato: chi ha la sessione va agli eventi invece che a "accesso scaduto"
+	if (!inCorso && locals.organizzatore) redirect(303, resolve('/organizzatori'));
 	if (!inCorso) return rifiuta('scaduto');
 
 	// L'utente ha annullato, o Microsoft ha rifiutato: niente codice

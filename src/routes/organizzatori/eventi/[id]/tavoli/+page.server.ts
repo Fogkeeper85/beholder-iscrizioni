@@ -14,13 +14,14 @@ import {
 	validaTavolo,
 	valoriDa
 } from '#lib/server/tavoli/tavoli.ts';
+import { aEventiOrganizzatori } from '#lib/server/rimandi.ts';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Tavoli di un evento (F4.1-F4.3). Il ruolo lo controlla il layout. */
 export const load: PageServerLoad = async ({ params }) => {
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
-	if (!trovato) error(404, 'Evento non trovato.');
+	if (!trovato) aEventiOrganizzatori('evento');
 	const [tavoli, iscrizioni] = await conElenchi(
 		() => Promise.all([tavoliEvento(trovato.id), iscrizioniEvento(trovato.id)]),
 		'leggere tavoli e iscrizioni'
@@ -51,7 +52,7 @@ async function contesto(
 ): Promise<{ trovato: Evento; operatore: string }> {
 	if (!locals.organizzatore) error(403, 'Accesso riservato agli organizzatori.');
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
-	if (!trovato) error(404, 'Evento non trovato.');
+	if (!trovato) aEventiOrganizzatori('evento');
 	return { trovato, operatore: locals.organizzatore.nome };
 }
 

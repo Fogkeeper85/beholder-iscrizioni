@@ -9,12 +9,13 @@ import {
 } from '#lib/server/eventi/eventi.ts';
 import { promuoviDallaListaDAttesa } from '#lib/server/iscrizioni/conferma.ts';
 import { iscrizioniEvento } from '#lib/server/iscrizioni/iscrizioni.ts';
+import { aEventiOrganizzatori } from '#lib/server/rimandi.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
-	if (!trovato) error(404, 'Evento non trovato.');
+	if (!trovato) aEventiOrganizzatori('evento');
 	return { nome: trovato.nome, valori: aModulo(trovato), errori: {} };
 };
 
@@ -33,7 +34,7 @@ export const actions: Actions = {
 			});
 		}
 		const prima = await conElenchi(() => evento(params.id), "leggere l'evento");
-		if (!prima) error(404, 'Evento non trovato.');
+		if (!prima) aEventiOrganizzatori('evento');
 		// Lo slug è nella categoria delle email inviate (pulizia a 30 giorni) e nei link già diffusi
 		if (esito.dati.slug !== prima.slug) {
 			const iscrizioni = await conElenchi(
