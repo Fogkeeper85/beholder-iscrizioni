@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import AvvisoRimando from '#lib/components/AvvisoRimando.svelte';
+	import { AVVISI_ORGANIZZATORI } from '#lib/rimandi.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -56,6 +58,8 @@
 	<a href={resolve('/organizzatori/eventi/[id]', { id: data.evento.id })}>← {data.evento.nome}</a>
 </p>
 <h1>Iscrizioni</h1>
+
+<AvvisoRimando avvisi={AVVISI_ORGANIZZATORI} />
 
 {#if page.url.searchParams.has('cancellata')}
 	<div class="messaggio ok" role="status">

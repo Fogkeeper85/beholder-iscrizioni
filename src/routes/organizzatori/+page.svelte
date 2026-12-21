@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import AvvisoRimando from '#lib/components/AvvisoRimando.svelte';
 	import { conPunto, fasciaEta, formatIntervallo } from '#lib/format.ts';
+	import { AVVISI_ORGANIZZATORI } from '#lib/rimandi.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -15,6 +17,8 @@
 	<a class="pulsante" href={resolve('/organizzatori/eventi/nuovo')}>Nuovo evento</a>
 	<a href={resolve('/organizzatori/guida')}>Guida per gli organizzatori</a>
 </div>
+
+<AvvisoRimando avvisi={AVVISI_ORGANIZZATORI} />
 
 {#if data.eventi.length === 0}
 	<div class="foglio">

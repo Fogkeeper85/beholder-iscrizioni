@@ -19,7 +19,10 @@ test('un organizzatore entra, vede il suo nome e poi esce', async ({ page }) => 
 	// L'organizzatore non vede la voce Stato dell'amministratore
 	await expect(page.getByRole('link', { name: 'Stato' })).toHaveCount(0);
 	await page.goto('/amministrazione/stato');
-	await expect(page.getByText("Pagina riservata all'amministratore.")).toBeVisible();
+	await expect(page).toHaveURL('/organizzatori?avviso=riservata');
+	await expect(
+		page.getByText("La pagina che cercavi è riservata all'amministratore.")
+	).toBeVisible();
 
 	await page.getByRole('button', { name: 'Esci' }).click();
 	await expect(page).toHaveURL(/\/$/);
@@ -53,4 +56,13 @@ test('annullare su Microsoft riporta all’accesso', async ({ page }) => {
 test('un ritorno senza accesso in corso non apre nessuna sessione', async ({ page }) => {
 	await page.goto('/accesso/microsoft?code=x&state=y');
 	await expect(page).toHaveURL(/\/accesso\?errore=scaduto$/);
+});
+
+test('un ritorno da Microsoft già usato, con la sessione aperta, porta agli eventi', async ({
+	page
+}) => {
+	// Succede con "indietro" dopo l'accesso: il browser ripassa da Microsoft e torna qui
+	await entraCome(page, 'orga');
+	await page.goto('/accesso/microsoft?code=x&state=y');
+	await expect(page).toHaveURL('/organizzatori');
 });

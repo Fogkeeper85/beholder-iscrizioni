@@ -38,6 +38,10 @@
   ad esempio `#lib/server/graph/elenchi.ts`; le variabili d'ambiente si definiscono in
   `src/env.ts` e si leggono da `$app/env/private`.
 - Nomi del dominio (elenchi, colonne, funzioni dell'app) in italiano.
+- Nessuna pagina di errore 404 (richiesta di Manuel, 21/12/2026): quando quello che una pagina
+  mostra non c'è più (evento, iscrizione, indirizzo vecchio) si usa un rimando con avviso di
+  `#lib/server/rimandi.ts` (testi in `src/lib/rimandi.ts`), mai `error(404)`; gli indirizzi
+  inesistenti li prende `src/routes/[...percorso]`. Il test `indietro.e2e.ts` lo controlla.
 - Pagine riservate agli organizzatori: controllo del ruolo (letto dal token Microsoft) nel
   `+layout.server.ts` **e** in ogni azione del modulo (le azioni non passano dal layout). Link
   interni con `resolve()` di `$app/paths`.

@@ -34,9 +34,11 @@ test('un organizzatore crea un evento, lo apre e le famiglie lo vedono', async (
 	expect(svg.headers()['content-type']).toContain('image/svg+xml');
 	expect(await svg.text()).toContain('<svg');
 
-	// In bozza non è pubblico
-	const risposta = await page.request.get('/e/duemiglia-di-ruolo-2027');
-	expect(risposta.status()).toBe(404);
+	// In bozza non è pubblico: si torna alla pagina iniziale con un avviso, mai a un 404
+	const risposta = await page.request.get('/e/duemiglia-di-ruolo-2027', { maxRedirects: 0 });
+	expect(risposta.status()).toBe(303);
+	const verso = new URL(risposta.headers()['location'], risposta.url());
+	expect(verso.pathname + verso.search).toBe('/?avviso=evento');
 
 	await page.getByRole('button', { name: 'Apri le iscrizioni' }).click();
 	await expect(page.getByText('Evento ora in stato "Aperto".')).toBeVisible();

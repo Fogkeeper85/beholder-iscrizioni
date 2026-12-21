@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import AvvisoRimando from '#lib/components/AvvisoRimando.svelte';
 	import { conPunto, fasciaEta, formatDataOra, formatIntervallo } from '#lib/format.ts';
+	import { AVVISI_PUBBLICI } from '#lib/rimandi.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
 <h1>Iscrizioni agli eventi</h1>
+
+<AvvisoRimando avvisi={AVVISI_PUBBLICI} />
 
 {#if data.avviso}
 	<div class="messaggio errore" role="alert">

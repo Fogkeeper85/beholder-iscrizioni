@@ -5,7 +5,7 @@ import { iscrizioniEvento } from '#lib/server/iscrizioni/iscrizioni.ts';
 import { fotoInBreve, uscitaDi } from '#lib/server/iscrizioni/presenze.ts';
 import { etaAllEvento } from '#lib/server/iscrizioni/registro.ts';
 import { partecipanti, tavoliEvento } from '#lib/server/tavoli/tavoli.ts';
-import { error } from '@sveltejs/kit';
+import { aEventiOrganizzatori } from '#lib/server/rimandi.ts';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -14,7 +14,7 @@ import type { PageServerLoad } from './$types';
  */
 export const load: PageServerLoad = async ({ params }) => {
 	const trovato = await conElenchi(() => evento(params.id), "leggere l'evento");
-	if (!trovato) error(404, 'Evento non trovato.');
+	if (!trovato) aEventiOrganizzatori('evento');
 	const [tavoli, iscrizioni] = await conElenchi(
 		() => Promise.all([tavoliEvento(trovato.id), iscrizioniEvento(trovato.id)]),
 		'leggere tavoli e iscrizioni'
